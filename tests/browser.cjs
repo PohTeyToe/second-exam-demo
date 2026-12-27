@@ -11,8 +11,35 @@ const warnings=new Set();
 
 async function check(browser,engine,width) {
   const phone=width===390;
-  const p=await browser.newPage({viewport:{width,height:phone?844:900},hasTouch:phone,
-    ...(phone && engine!=="firefox"?{isMobile:true}:{})});
+  const options={viewport:{width,height:phone?844:900},hasTouch:phone,
+    ...(phone && engine!=="firefox"?{isMobile:true}:{})};
+  const folder=dest && path.join(dest,engine,String(width));
+  if(folder)fs.mkdirSync(folder,{recursive:true});
+  const simple=await browser.newPage({...options,javaScriptEnabled:false});
+  await simple.goto(base);
+  assert((await simple.title()).includes("HUD"));
+  assert((await simple.getAttribute('meta[name="description"]',"content")).includes("arithmetic"));
+  assert(await simple.isVisible("noscript p"));
+  assert((await simple.textContent("noscript p")).includes("16 to 17"));
+  if(folder)await simple.screenshot({path:path.join(folder,"no-script.png")});
+  await simple.close();
+
+  // Pyodide used to swallow a failed WASM download until the 30-second fallback.
+  const blocked=await browser.newPage(options);
+  let stoppedAt;
+  await blocked.route("**/pyodide.asm.wasm",route=>{stoppedAt=Date.now();return route.abort();},{times:1});
+  await blocked.goto(base);
+  await blocked.waitForSelector('#experiment[data-state="error"]',{timeout:7000});
+  const failureDelay=Date.now()-stoppedAt;
+  assert(failureDelay<3000,"blocked WASM took "+failureDelay+"ms");
+  assert(await blocked.isEnabled("#retry") && await blocked.isDisabled("#grow"));
+  if(folder)await blocked.screenshot({path:path.join(folder,"wasm-blocked.png")});
+  await blocked.click("#retry");
+  await blocked.waitForSelector('#experiment[data-state="ready"]',{timeout:20000});
+  assert(await blocked.isEnabled("#grow"));
+  await blocked.close();
+
+  const p=await browser.newPage(options);
   p.setDefaultTimeout(20000);
   p.on("pageerror",e=>errors.push(e.message));
   p.on("console",m=>{
@@ -32,12 +59,19 @@ async function check(browser,engine,width) {
   const animations=()=>p.locator("#deals").evaluate(root=>root.getAnimations({subtree:true}).map(a=>a.animationName));
   const settle=()=>p.locator("#deals").evaluate(root=>Promise.all(root.getAnimations({subtree:true})
     .filter(a=>a.playState==="running").map(a=>a.finished.catch(()=>{}))).then(()=>true));
+  const targets=async()=>{
+    if(!phone)return;
+    const small=await p.evaluate(()=>[...document.querySelectorAll("button,a:not(.skip),input,summary")].flatMap(el=>{
+      const {width:w,height:h}=el.getBoundingClientRect();
+      return w&&h&&(w<43.99||h<43.99)?[[el.id||el.textContent,w,h]]:[];
+    }));
+    assert.deepEqual(small,[],"small controls "+JSON.stringify(small));
+  };
   const capture=async(name,full=false)=>{
-    if(name!=="crossing")await settle();
+    if(name!=="crossing"&&engine==="chromium")await settle();
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),engine+" "+width+" "+name);
     if (!dest || engine!=="chromium" && !["opening","fixed","fixed-17","regression","one-more","crossing","scroll-only","reduced-entry"].includes(name))return;
-    const folder=path.join(dest,engine,String(width));
-    fs.mkdirSync(folder,{recursive:true});
+    await targets();
     const y=await p.evaluate(()=>window.scrollY);
     if(full)await p.evaluate(()=>window.scrollTo(0,0));
     await p.screenshot({path:path.join(folder,name+".png"),fullPage:full,timeout:15000});
@@ -46,12 +80,18 @@ async function check(browser,engine,width) {
   const ready=()=>state("ready");
   const sample=async r=>{
     await ready();
+    assert.notEqual(await text("#replay"),"Stop growth","pause automatic growth before reading fields");
+    for(const [id,result] of [["#old",r.original],["#fixed",r.fixed]]) {
+      const n=result.repeated;
+      assert.equal(await text(id+" .share"), n+"/"+r.exam+" · "+Math.round(100*n/r.exam)+"% of test");
+    }
     assert.equal(await text("#old strong"),`${r.original.repeated} of ${r.startPractice}`);
     assert.equal(await text("#fixed strong"),`0 of ${r.startPractice}`);
     assert.equal(await p.inputValue("#exam"),String(r.exam));
     assert.equal(await text("#across"),"Seeds 0–99");
     assert((await text("#old .spread")).includes(String(r.original.stats.mean)));
-    assert((await text("#clean-count")).includes(String(r.original.stats.clean)));
+    const clean=r.original.stats.clean;
+    assert((await text("#clean-count")).includes(clean?clean+" of the seeds":"every seed from 0 to 99 had at least one repeat"));
     assert((await text("#route")).includes(`First test ${r.startExam} → Next test ${r.exam}`));
     assert.equal(await text("#run-seed"),"Seed "+r.seed);
     assert((await text("#old .spread")).includes(String(r.original.stats.low)));
@@ -61,7 +101,10 @@ async function check(browser,engine,width) {
     await p.waitForFunction(row=>document.querySelector("#experiment").dataset.state==="ready" &&
       document.querySelector("#exam").value===String(row.exam) &&
       document.querySelector("#old strong").textContent===row.original.repeated+" of "+row.startPractice,r);
+    const running=await text("#replay")==="Stop growth";
+    if(running)await hit("#motion");
     await sample(r);
+    if(running)await hit("#motion");
   };
   const checkHero=async index=>{
     const r=examples.quick;
@@ -138,6 +181,19 @@ async function check(browser,engine,width) {
       body:"setTimeout(()=>self.postMessage({failed:true}),1200)"}),{times:1});
   }
   await p.goto(base);
+  await p.waitForSelector("#flight",{state:"attached"});
+  // Inspect the first second of the actual CSS animation without relying on screenshot latency.
+  const inFlight=await p.evaluate(()=>{
+    const el=document.querySelector("#flight");
+    const anim=el.getAnimations()[0];
+    if(!anim)return false;
+    anim.currentTime=580;
+    const x=n=>{const b=n.getBoundingClientRect();return b.x+b.width/2;};
+    return getComputedStyle(el).opacity==="1"&&x(el)>x(document.querySelector("#face-left"))+20&&
+      x(el)<x(document.querySelector(".face-right"))-20;
+  });
+  assert(inFlight,"opening card must cross between the piles in the first second");
+  if(folder)await p.screenshot({path:path.join(folder,"first-second.png")});
   if(engine==="chromium"){
     await state("loading");
     await capture("loading");
@@ -157,6 +213,15 @@ async function check(browser,engine,width) {
     [...document.fonts].filter(f=>f.status==="loaded").length>=2));
   assert(await p.evaluate(()=>document.querySelector("#begin").getBoundingClientRect().bottom<=innerHeight));
   await checkHero(1);
+  await p.locator("#flight").evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)).then(()=>true));
+  assert.equal(await text("#held-log"),examples.log.text);
+  assert((await p.getAttribute("#held-log","href")).endsWith("/train.py#L675"));
+  assert.equal(await text("#held-result"),examples.presets[1].original.repeated+" of these "+examples.presets[1].exam+" were practice.");
+  assert((await text("#hero-data")).includes(examples.quick.original.stats.mean+" of "+examples.quick.startPractice));
+  assert((await text("#alternative")).includes("0 repeats across seeds 0–99"));
+  for(const selector of ['[data-copy="why"]','[data-copy="scope"]']){
+    for(const flag of ["--taskset","--tasks-file"])assert((await text(selector)).includes(flag));
+  }
   const wc=await p.evaluate(()=>[...document.querySelectorAll("header,#start")]
     .map(n=>n.innerText).join(" ").trim().split(/\s+/).length);
   assert(wc<=60,"hero words "+wc);
@@ -171,18 +236,20 @@ async function check(browser,engine,width) {
   assert.equal(await p.getByRole("button",{name:"Next pair"}).count(),1);
   await hit("#motion");
   if (!phone) await p.mouse.move(0,0);
-  assert(await p.locator("#desk").evaluate(d=>d.getAnimations({subtree:true}).every(a=>a.playState==="paused")));
+  assert(await p.locator("#desk").evaluate(d=>d.getAnimations({subtree:true}).every(a=>a.playState!=="running")));
   await capture("opening");
   await capture("full",true);
   await hit("nav .commands");
   assert(await p.locator("dialog").isVisible());
   assert.equal(await text("#cmd1"),examples.commands[0]);
   assert.equal(await text("#cmd2"),examples.commands[1]);
+  await targets();
   await capture("commands");
   await p.keyboard.press("Escape");
   await p.locator("dialog").waitFor({state:"hidden"});
   await hit("#turn");
   await checkHero(0);
+  assert.equal(await p.locator(".face-right").evaluate(el=>getComputedStyle(el).opacity),"1");
   await capture("second-match");
   await hit("#turn");
   await checkHero(1);
@@ -190,8 +257,8 @@ async function check(browser,engine,width) {
   // Press the main action with motion on, then let it run without interaction.
   await hit("#begin");
   await p.waitForURL("**/#experiment");
-  await waitRow(examples.presets[1]);
   await p.waitForSelector("#deals.dealing");
+  await waitRow(examples.presets[1]);
   await p.waitForTimeout(860);
   await capture("crossing");
   await checkShuffle();
@@ -203,9 +270,15 @@ async function check(browser,engine,width) {
   await sample(examples.presets[0]);
   assert.equal(await text("#replay"),"Replay growth");
   await capture("unchanged");
+  await p.focus("#begin");
+  await p.keyboard.press("Tab");
+  assert.notEqual(await p.evaluate(()=>document.activeElement.id),"run-seed");
+  assert.equal(await p.getAttribute("#run-seed","tabindex"),"-1");
+  await p.locator("#experiment").evaluate(el=>el.scrollIntoView());
   await hit('#presets [value="32"]');
   await sample(examples.presets[2]);
   await checkMatches(examples.presets[2]);
+  await targets();
   await capture("test-32");
   await hit("#other");
   await checkMatches(examples.presets[2],4);
@@ -228,6 +301,9 @@ async function check(browser,engine,width) {
   await hit("#other");
   await checkMatches(examples.presets.at(-1),4);
   await capture("test-128-rest");
+  // A small scroll reveals the switch with both counts still in view.
+  // Playwright's default tap would center the switch and hide the result.
+  if(phone)await p.locator(".readout").evaluate(el=>el.scrollIntoView());
   await hit("#fix");
   assert.equal(await p.getAttribute("#fix","aria-checked"),"true");
   await checkFixed(examples.presets.at(-1));
@@ -240,8 +316,7 @@ async function check(browser,engine,width) {
   if(engine==="chromium"){
     await hit("#replay");
     for(const row of examples.presets) {
-      await p.waitForFunction(n=>document.querySelector("#exam").value===String(n),row.exam);
-      await sample(row);
+      await waitRow(row);
     }
     await p.fill("#exam","2100");
     await ready();
@@ -296,6 +371,11 @@ async function check(browser,engine,width) {
   await hit("#begin");
   await waitRow(examples.presets[1]);
   await capture("paused-entry");
+  await hit("#motion");
+  assert.equal(await text("#replay"),"Stop growth");
+  await waitRow(examples.presets[2]);
+  await hit("#replay");
+  await capture("resumed-growth");
   // Starting with reduced motion must skip the initial 0-of-8 frame.
   await p.emulateMedia({reducedMotion:"reduce"});
   await reload();
@@ -317,6 +397,16 @@ async function check(browser,engine,width) {
   await capture("reduced");
   await hit(".more");
   await p.waitForURL("**/#change");
+  const diff=await p.locator("code").evaluate(code=>{
+    const headers=[...code.children].filter(el=>/^([+]{3}|-{3}) /.test(el.textContent));
+    return {headers:headers.map(el=>el.className),adds:code.querySelectorAll(".add").length,
+      removals:code.querySelectorAll(".remove").length,
+      nowrap:[...code.children].every(el=>el.offsetHeight<=Math.ceil(parseFloat(getComputedStyle(el).lineHeight))+1),
+      scrollable:code.parentElement.scrollWidth>code.parentElement.clientWidth};
+  });
+  assert.deepEqual(diff.headers,["","","",""]);
+  assert(diff.adds>0 && diff.removals>0 && diff.nowrap);
+  if(phone)assert(diff.scrollable);
   await capture("patch");
   if(phone) {
     await p.locator(".code").evaluate(el=>el.scrollIntoView({block:"start"}));
@@ -340,6 +430,8 @@ async function check(browser,engine,width) {
   }
   await hit("summary");
   await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+  await targets();
+  assert.deepEqual(await p.locator("#log-links a").evaluateAll(links=>links.map(a=>Number(a.hash.slice(2)))),examples.log.lines);
   await capture("scope");
   await hit("footer .commands");
   await hit("#close");
@@ -352,14 +444,25 @@ async function check(browser,engine,width) {
       assert.equal(dimensions[0],dimensions[1],engine+" overflow at "+w);
     }
   }
+  if(!phone)await p.setViewportSize(options.viewport);
+  const [license]=await Promise.all([p.waitForResponse(r=>r.url().endsWith("/hud/LICENSE.txt")),hit('[data-copy="license"]')]);
+  assert(license.ok() && license.headers()["content-type"].startsWith("text/plain"));
+  await p.waitForURL("**/hud/LICENSE.txt");
+  assert((await text("body")).includes("MIT License"));
+  if(folder)await p.screenshot({path:path.join(folder,"license.png")});
   await p.close();
-  console.log(engine,width,"passed",wc,"hero words");
+  console.log(engine,width,"passed",wc,"hero words, blocked WASM reported in",failureDelay,"ms");
 }
 (async()=>{
   for(const [name,type] of Object.entries({chromium,firefox,webkit})){
     if(process.argv.length>2&&!process.argv.slice(2).includes(name))continue;
     const b=await type.launch({headless:true});
-    try {for(const width of [1440,390])await check(b,name,width);}
+    try {
+      for(const width of [1440,390]) {
+        if(process.env.HUD_TEST_WIDTH && Number(process.env.HUD_TEST_WIDTH)!==width)continue;
+        await check(b,name,width);
+      }
+    }
     finally {await b.close();}
   }
   console.log([...warnings]);

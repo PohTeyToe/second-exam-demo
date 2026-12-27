@@ -8,9 +8,14 @@
   <link rel="preload" href="./fonts/sora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
-  <title></title>
+  <title>The second exam · HUD’s arithmetic split</title>
+  <meta name="description" content="See how one extra evaluation question can put training questions on a resumed test in HUD’s generated arithmetic example.">
 </head>
 <body>
+  <noscript>
+    <style>header,.skip{display:none}</style>
+    <p class="fallback">HUD’s arithmetic example shuffles a new list for each run. If you increase the test from 16 to 17 questions at seed 0, four of the eight earlier practice questions return on the new test. Each run is clean on its own. Enable JavaScript to try other sizes and see two possible fixes.</p>
+  </noscript>
   <a class="skip" href="#experiment" data-copy="keyboard"></a>
   <header>
     <div class="bar">
@@ -19,7 +24,7 @@
           <rect x="3" y="6" width="23" height="30" rx="4" transform="rotate(-13 14 21)" fill="#f04c22" stroke="currentColor" stroke-width="2.3"/>
           <g transform="rotate(11 25 21)">
             <rect x="13" y="5" width="23" height="30" rx="4" stroke="currentColor" fill="white" stroke-width="2.3"/>
-            <path d="M20 16l9 9m-9 0 9-9" stroke="#e84215" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M24.5 12l6 9-6 9-6-9Z" fill="#e84215"/>
           </g>
         </svg><span data-copy="name"></span>
       </a>
@@ -43,7 +48,10 @@
       </div>
       <div class="finding">
         <h1><span data-copy="heroStart"></span> <em data-copy="heroEnd"></em></h1>
-        <p id="explain" data-copy="conditional"></p>
+        <div class="held">
+          <a id="held-log" target="_blank" rel="noopener noreferrer"></a>
+          <p><span id="increment"></span> <strong id="held-result"></strong></p>
+        </div>
         <a href="#experiment" id="begin" class="cta"><span data-copy="action"></span>
           <svg aria-hidden="true" viewBox="0 0 22 22"><path d="M11 2v17M3 11l8 8 8-8"/></svg>
         </a>
@@ -61,11 +69,11 @@
         </div>
         <div class="workbench">
           <div class="readout">
-            <div class="readout-top"><strong id="run-seed"></strong><span id="route"></span></div>
+            <div class="readout-top"><strong id="run-seed" tabindex="-1"></strong><span id="route"></span></div>
             <div class="readout-caption"><p data-copy="compare"></p><small id="across"></small></div>
             <div class="columns">
-              <div id="old"><h3 data-copy="original"></h3><strong></strong><p class="spread"></p></div>
-              <div id="fixed"><h3 data-copy="fixed"></h3><strong></strong><p class="spread"></p></div>
+              <div id="old"><h3 data-copy="original"></h3><strong></strong><p class="share"></p><p class="spread"></p></div>
+              <div id="fixed"><h3 data-copy="fixed"></h3><strong></strong><p class="share"></p><p class="spread"></p></div>
             </div>
             <div id="deals">
               <div class="key">
@@ -109,9 +117,12 @@
       <div>
         <h2 data-copy="changeTitle"></h2>
         <p data-copy="why"></p>
+        <h3 data-copy="flagged"></h3>
         <p data-copy="changeBody"></p>
         <p id="flag"></p>
         <p data-copy="conditions"></p>
+        <h3 data-copy="unflagged"></h3>
+        <p id="alternative"></p>
         <p class="warning" data-copy="before"></p>
         <div class="verdict"><strong id="quick-fix"></strong><small id="quick-range"></small></div>
       </div>
@@ -131,6 +142,7 @@
         <div class="scope"><p data-copy="scope"></p><p data-copy="boundaries"></p></div>
         <details>
           <summary data-copy="foot"></summary>
+          <div id="log-links"></div>
           <p id="clean-count"></p><p data-copy="inputShape"></p><p id="seed-note"></p>
           <button class="commands text-link" data-copy="source"></button>
         </details>
@@ -138,7 +150,7 @@
           <a id="revision" target="_blank" rel="noopener noreferrer"></a>
           <a href="hud/README.md" data-copy="readme"></a><a href="hud/train.py" data-copy="code"></a>
           <a href="hud/taskset.py" data-copy="tasks"></a><a href="splits.py" data-copy="runtime"></a>
-          <a href="hud/LICENSE" data-copy="license"></a>
+          <a href="hud/LICENSE.txt" data-copy="license"></a>
         </div>
       </div>
     </footer>

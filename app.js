@@ -17,7 +17,7 @@ function hero(row) {
   quick=row;
   opening(row,question);
   $("#hero-data strong").textContent=c.seedLabel(row.seed);
-  $("#hero-data span").textContent=c.spread(row.original.stats);
+  $("#hero-data span").textContent=c.spread(row.original.stats,row.startPractice);
   $("#quick-fix").textContent=c.exampleResult(row);
   $("#quick-range").textContent=c.exampleRange(row.original.stats,row.fixed.stats);
 }
@@ -56,7 +56,8 @@ function showStep() {
 function begin() {
   if (edited) return;
   started=true;
-  playing=!still.matches && !paused;
+  // Pause gates the timer. Keep the requested playback ready for Play.
+  playing=!still.matches;
   step=1;
   exam.value=examples.presets[step].exam;
   showStep();
@@ -96,6 +97,7 @@ function display(row) {
   $("#clean-count").textContent=stats?c.clean(row.exam,stats):"";
   for (const [side,result] of [["#old",row.original],["#fixed",row.fixed]]) {
     $(side+" strong").textContent=c.count(result.repeated,row.startPractice);
+    $(side+" .share").textContent=c.share(result.repeated,row.exam);
     $(side+" .spread").textContent=result.stats?c.sweep(result.stats):
       row.pool>examples.sweepLimit?c.single:c.running;
   }
@@ -235,7 +237,7 @@ function codeView(regression) {
   code.replaceChildren();
   for (const line of source.trimEnd().split("\n")) {
     const span=document.createElement("span");
-    span.className=line.startsWith("+")?"add":line.startsWith("-")?"remove":"";
+    span.className=regression||line.startsWith("+++ ")||line.startsWith("--- ")? "" :line.startsWith("+")?"add":line.startsWith("-")?"remove":"";
     span.textContent=line+"\n";
     code.append(span);
   }
@@ -284,9 +286,26 @@ async function init() {
   $("#turn").onclick=next;
   $("#other").onclick=()=>{takeOver();nextFaces();};
   $("#intro").textContent=c.intro(examples.presets[0]);
+  const oneMore=examples.presets[1];
+  $("#held-log").textContent=examples.log.text;
+  $("#held-result").textContent=c.returns(oneMore);
+  $("#increment").textContent=c.increment(oneMore);
+  $("#alternative").textContent=c.alternative(examples.noReshuffle);
+  for (const [index,line] of examples.log.lines.entries()) {
+    const link=document.createElement("a");
+    link.href=`https://github.com/hud-evals/hud-python/blob/${sha}/cookbooks/fireworks-rl-training/train.py#L${line}`;
+    link.textContent= c.logLabels[index]+" · "+c.logLink(line);
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+    $("#log-links").append(link);
+    if (line===examples.log.lines.at(-1)) {
+      $("#held-log").href=link.href;
+      $("#held-log").title=c.logLink(line);
+    }
+  }
   $("#seed-note").textContent=c.seedHelp+" "+c.custom(examples.sweepLimit);
   $("#cmd-counts").textContent=c.bothRuns(examples.quick);
-  $("#cmd-range").textContent=c.spread(examples.quick.original.stats)+" "+c.cleanSeeds(examples.quick.original.stats);
+  $("#cmd-range").textContent=c.spread(examples.quick.original.stats,examples.quick.startPractice)+" "+c.cleanSeeds(examples.quick.original.stats);
   $("#cmd1").textContent=examples.commands[0];
   $("#cmd2").textContent=examples.commands[1];
   all(".commands").forEach(el=>{el.setAttribute("aria-haspopup","dialog");el.onclick=()=>{$("dialog").showModal();motion();};});

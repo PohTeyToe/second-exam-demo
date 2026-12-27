@@ -17,12 +17,15 @@ LIMIT = 100_000
 SWEEP_LIMIT = 2048
 
 
-def patched_source(source, patch):
+def patched_source(source, patch, filename="train.py"):
     """Apply the checked-in unified diff, rejecting any mismatch in the source."""
+    folder = "cookbooks/fireworks-rl-training/"
+    header = f"--- a/{folder}{filename}\n+++ b/{folder}{filename}\n"
+    hunks = patch.split(header, 1)[1].split("--- a/", 1)[0]
     lines = source.splitlines(keepends=True)
     output = []
     cursor = 0
-    for line in patch.splitlines(keepends=True)[2:]:
+    for line in hunks.splitlines(keepends=True):
         if line.startswith("@@"):
             start = int(re.match(r"@@ -(\d+)", line)[1]) - 1
             output.extend(lines[cursor:start])
@@ -80,7 +83,7 @@ def arguments(module, command):
 
 
 def install(train, taskset, readme, diff):
-    global hud, patched, short, resume, default, sizes, commands, capacity
+    global hud, patched, short, resume, default, sizes, commands, capacity, log_lines, log_text
     hud = recipe(train, taskset)
     patched = recipe(patched_source(train, diff), taskset)
     examples = re.findall(r"```bash\n(uv run train\.py.*?)\n```", readme, flags=re.S)
@@ -92,6 +95,10 @@ def install(train, taskset, readme, diff):
     base = default.eval_tasks
     sizes = [base, base+1, base*2, base*4, large]
     capacity = default.tasks_per_step + large
+    log_lines = [i for i, line in enumerate(train.splitlines(), 1)
+                 if "held-out tasks" in line and 'f"' in line]
+    template = train.splitlines()[log_lines[-1]-1].strip().removeprefix('f"').removesuffix(r'\n"')
+    log_text = template.replace("{eval_reward:.3f}", "...").replace("{len(eval_taskset)}", str(sizes[1]))
     sweep.cache_clear()
 
 
@@ -158,11 +165,31 @@ def run(quick, seed, practice, exam, stats=True):
                 original=original, fixed=fixed)
 
 
+def no_second_shuffle():
+    # Test a separate alternative on the sample's default operand ranges.
+    # Take the train and eval slices straight from HUD's ordered sample.
+    def pairs(seed, n):
+        return [t.pair for t in hud.make_taskset(
+            count=n, seed=seed, a=(default.min_a, default.max_a), b=(default.min_b, default.max_b)
+        )]
+    p = default.tasks_per_step
+    cases = [(short.tasks_per_step, short.eval_tasks, resume.tasks_per_step, resume.eval_tasks)]
+    cases += [(p, default.eval_tasks, p, size) for size in sizes]
+    counts = []
+    for seed in SEEDS:
+        for old, before, new, after in cases:
+            train = pairs(seed, old + before)[:old]
+            evaluation = pairs(seed, new + after)[new:]
+            counts.append(len(set(train).intersection(evaluation)))
+    return dict(first=SEEDS.start, last=SEEDS.stop-1, high=max(counts))
+
+
 def recording():
     p, s = default.tasks_per_step, default.seed
     return dict(quick=run(True, s, resume.tasks_per_step, resume.eval_tasks),
                 presets=[run(False, s, p, size) for size in sizes],
-                commands=commands, limit=LIMIT, sweepLimit=SWEEP_LIMIT)
+                commands=commands, limit=LIMIT, sweepLimit=SWEEP_LIMIT,
+                log=dict(text=log_text, lines=log_lines), noReshuffle=no_second_shuffle())
 
 
 def calculate(raw):

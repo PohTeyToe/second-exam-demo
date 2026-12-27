@@ -18,9 +18,9 @@
       <circle cx="40" cy="70" r="3.5"/>
     </g>
     <g id="seal">
-      <path d="m0-55 11 14 18-6 2 18 18 4-7 17 14 13-16 10 3 18-19 1-6 18L0 44l-18 8-6-18-19-1 3-18-16-10 14-13-7-17 18-4 2-18 18 6Z" fill="#ffcf30"/>
-      <circle r="35" fill="#f4451d"/>
-      <path d="m-15-15 30 30m-30 0 30-30" stroke="white" stroke-width="12" stroke-linecap="round"/>
+      <use href="#diamond" transform="scale(3)" fill="#ffc928"/>
+      <use href="#diamond" transform="scale(2)" fill="currentColor"/>
+      <use href="#diamond" transform="scale(.72)" fill="white"/>
       <path d="M-121 0H-71M71 0H121" stroke="#251e18" stroke-width="3"/>
       <use href="#diamond" transform="translate(-93 0) scale(.54)" fill="#281f16"/>
       <use href="#diamond" transform="translate(93 0) scale(.54)" fill="#281f16"/>
@@ -46,7 +46,7 @@
   <g class="practice-pile" transform="translate(68 184)">
     <g class="fan-left"><use href="#card-back" transform="rotate(-14 175 400) translate(-12 4)" filter="url(#card-shadow)"/></g>
     <g transform="rotate(-5 175 250)">
-      <g class="face-left">
+      <g id="face-left">
         <use href="#card-face" filter="url(#card-shadow)"/>
         <text id="left-name" class="label" x="175" y="68"/>
         <text id="left-sum" class="sum" x="175" y="273"/>
@@ -60,11 +60,15 @@
     </g>
     <g transform="rotate(5 175 250)">
       <g id="stack-edges"/>
+      <use href="#card-back" aria-hidden="true"/>
       <g class="face-right">
         <use href="#card-face" filter="url(#card-shadow)"/>
         <text id="right-name" class="label" x="175" y="68"/>
         <text id="right-sum" class="sum" x="175" y="273"/>
       </g>
     </g>
+  </g>
+  <g id="flight" class="practice-pile" aria-hidden="true">
+    <use href="#face-left"/>
   </g>
 </svg>

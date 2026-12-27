@@ -26,8 +26,6 @@ function strip(target,practice,exam,selected) {
     const back=svg("rect",{x,y:i===selected?-9:0,width:pitch-2,height:55,rx:Math.min(5,pitch/4),
       fill:i===selected?"white":i<practice?"#ea451b":"#007e70",
       stroke:"#302419","stroke-width":i===selected?3:1.5});
-    back.style.setProperty("--offset",(-x-pitch/2)+"px");
-    back.style.setProperty("--lag",(i%5)*.06+"s");
     deck.append(back);
   }
   const split=left+practice*pitch+5;
@@ -35,6 +33,12 @@ function strip(target,practice,exam,selected) {
 }
 export function opening(row,index) {
   const [i,a,j,b]=row.original.samples[index];
+  // The live worker confirms the saved pair. Only animate a new selection.
+  if ($("#scene").dataset.pair===String(index)) return;
+  $("#scene").dataset.pair=index;
+  $("#scene").classList.remove("show-pair");
+  $("#scene").getBoundingClientRect();
+  if (!document.body.classList.contains("paused")) $("#scene").classList.add("show-pair");
   $("#first-label").textContent=c.short;
   $("#second-label").textContent=c.resumed;
   $("#left-name").textContent=c.sample(c.practice,i);

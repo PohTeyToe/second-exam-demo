@@ -1,7 +1,20 @@
 // Only JSON data crosses from the controls into Python.
 async function start() {
   importScripts("runtime/pyodide.js");
-  const python = await loadPyodide({indexURL:new URL("runtime/", self.location).href});
+  // This Pyodide build logs a rejected streaming instantiation but leaves
+  // loadPyodide pending. Report it before the runtime consumes the rejection.
+  const instantiate=WebAssembly.instantiateStreaming;
+  if (!instantiate) throw Error("WebAssembly streaming unavailable");
+  WebAssembly.instantiateStreaming=async (...args)=>{
+    try {return await instantiate(...args);}
+    catch (err) {self.postMessage({failed:true});throw err;}
+  };
+  let python;
+  try {
+    python=await loadPyodide({indexURL:new URL("runtime/",self.location).href});
+  } finally {
+    WebAssembly.instantiateStreaming=instantiate;
+  }
   const files = await Promise.all(["splits.py","hud/train.py","hud/taskset.py","hud/README.md","pool.diff"].map(async path => {
     const response = await fetch(path);
     if (!response.ok) throw Error(path);

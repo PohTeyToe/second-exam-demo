@@ -1029,5 +1029,18 @@
     "uv run train.py --resume-from \"<account>/<run-id>/state-0005\""
   ],
   "limit": 100000,
-  "sweepLimit": 2048
+  "sweepLimit": 2048,
+  "log": {
+    "text": "Evaluation reward=... on 17 held-out tasks",
+    "lines": [
+      409,
+      587,
+      675
+    ]
+  },
+  "noReshuffle": {
+    "first": 0,
+    "last": 99,
+    "high": 0
+  }
 }

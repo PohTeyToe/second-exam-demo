@@ -1,5 +1,7 @@
 """Verify source integrity, recorded data, both CLI paths and the pasteable test."""
 from argparse import Namespace
+from contextlib import redirect_stdout, redirect_stderr
+from io import StringIO
 import hashlib
 import json
 from pathlib import Path
@@ -102,7 +104,7 @@ exec((root/"regression.py").read_text(),scope)
 with patch.dict(sys.modules, train=splits.patched), patch.object(sys,"argv",[]):
     scope["test_growing_exam"](Args())
 baseline = splits.arguments(splits.patched, "uv run train.py")
-assert not hasattr(baseline, "pool_size")
+assert baseline.pool_size is None
 assert [t.pair for t in splits.patched.resolve_rollout_source(baseline)[0]]==rows(8,16,0,None)[0]
 # The cookbook's test_default_rollout_source_has_disjoint_evaluation_tasks
 # constructs a Namespace without the new option, bypassing the CLI.
@@ -112,11 +114,62 @@ legacy = Namespace(taskset=None, tasks_file=None, env_path=None, tasks_per_step=
 def legacy_pairs(module):
     return [[task.pair for task in part] for part in module.resolve_rollout_source(legacy)[:2]]
 assert legacy_pairs(splits.patched) == legacy_pairs(splits.hud)
-too_small = splits.arguments(splits.patched, "uv run train.py --pool-size 23")
-try:
-    splits.patched.resolve_rollout_source(too_small)
-except ValueError as e:
-    assert "need at least" in str(e)
-else:
-    raise AssertionError("small pool accepted")
+def invalid_flag(flags, message):
+    err = StringIO()
+    try:
+        with redirect_stderr(err):
+            splits.arguments(splits.patched, "uv run train.py " + flags)
+    except SystemExit as exc:
+        assert message in str(exc) + err.getvalue()
+    else:
+        raise AssertionError("accepted " + flags)
+
+
+for n in [-5, 0, 23]:
+    invalid_flag(f"--pool-size {n}", "--pool-size must be at least 24")
+for flag in ("--tasks-file tasks.py --env-path env.py", "--taskset demo"):
+    invalid_flag(flag + " --pool-size 136", "not allowed with argument")
+invalid_flag("--pool-size 7 --calibrate", "at least 8")
+calibration = splits.arguments(splits.patched, "uv run train.py --pool-size 8 --calibrate")
+assert [len(x) for x in splits.patched.resolve_rollout_source(calibration)[:2]] == [8, 0]
+help_text = StringIO()
+with redirect_stdout(help_text):
+    try:
+        splits.arguments(splits.patched, "uv run train.py --help")
+    except SystemExit as exc:
+        assert exc.code == 0
+assert "if omitted, train plus eval count" in " ".join(help_text.getvalue().split())
+# Verify each line link and the quoted output, with only the score elided.
+lines = (root/"hud/train.py").read_text().splitlines()
+assert data["log"] == dict(lines=[409,587,675], text="Evaluation reward=... on 17 held-out tasks")
+assert all("held-out tasks" in lines[i-1] for i in data["log"]["lines"])
+assert data["noReshuffle"] == dict(first=0,last=99,high=0)
+assert [r["original"]["stats"]["clean"] for r in data["presets"]] == [100,8,0,0,0]
+assert [(200*r["original"]["repeated"]+r["exam"])//(2*r["exam"])
+        for r in data["presets"]] == [0,24,19,13,6]
+
+# Both provided-list branches use the same ordered input. Stub only I/O and
+# runtime construction, as the cookbook's own hosted/local source test does.
+def check_lists():
+    module = splits.hud
+    dataset = module.make_taskset(count=136, seed=0, a=(1000,9999), b=(1000,9999))
+    for task in dataset:
+        task.env, task.verifier = "arithmetic", None
+    env = module.resolve_rollout_source.__globals__
+    with (patch.object(module.Taskset,"from_file",return_value=dataset),
+          patch.object(module.Taskset,"from_api",return_value=dataset),
+          patch.dict(env, HudTask=type(next(iter(dataset))), HUDRuntime=lambda _: None,
+                     Path=Path, load_environment=lambda _: None)):
+        for flag in ("--tasks-file tasks.py --env-path env.py", "--taskset demo"):
+            args = splits.arguments(module, "uv run train.py " + flag)
+            for seed in range(100):
+                for row in [data["quick"],*data["presets"]]:
+                    train, _ = splits.draw(args,seed,row["startPractice"],row["startExam"],None)
+                    new, test = splits.draw(args,seed,row["practice"],row["exam"],None)
+                    assert train == new[:len(train)] and set(train).isdisjoint(test)
+            print(flag, "unchanged ordered list, zero repeats across all cases and seeds 0–99")
+
+
+check_lists()
+print("Generated tasks without second shuffle:", data["noReshuffle"])
 print("All recorded results, independent sweeps, patch and regression checks passed.")
