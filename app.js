@@ -29,7 +29,10 @@ function next() {
 function motion() {
   const button=$("#motion");
   const stopped=paused||still.matches||$("dialog").open;
-  button.querySelector("span").textContent=still.matches?c.next:paused?c.play:c.pause;
+  const label=still.matches?c.next:paused?c.play:c.pause;
+  button.setAttribute("aria-label",label);
+  button.title=label;
+  button.querySelector("span").textContent=still.matches?"":label;
   button.querySelector("path").setAttribute("d",still.matches?"M1 1L8 7L1 13Z M9 1H11V13H9Z":
     paused?"M1 1L11 7L1 13Z":"M1 1H4.5V13H1ZM7.5 1H11V13H7.5Z");
   document.body.classList.toggle("paused",stopped);
@@ -88,6 +91,7 @@ function replay() {
 
 function display(row) {
   current=row;
+  $("#intro").textContent=c.intro(row);
   const active=useFix?row.fixed:row.original;
   $(".readout").classList.toggle("large",row.startPractice>=1000);
   $("#run-seed").textContent=c.seedLabel(row.seed);
@@ -203,13 +207,13 @@ function failed() {
   activate(false);
   motion();
   status(c.error,"error");
-  notice("error",c.error);
+  notice("error");
   $("#retry").hidden=false;
 }
 function start() {
   $("#retry").hidden=true;
-  status(c.recorded,"recorded");
-  notice("loading",c.loading);
+  status(c.loading,"recorded");
+  notice("loading");
   activate(false);
   try {
     worker=new Worker(new URL("./worker.js",import.meta.url));
@@ -260,7 +264,18 @@ async function copyCode() {
 }
 async function init() {
   document.title=c.name;
-  for(const el of all("[data-copy]")) el.textContent=c[el.dataset.copy];
+  $(".brand").setAttribute("aria-label",c.name);
+  for(const el of all("[data-copy]")) {
+    // Keep command-line flags together, including both leading hyphens.
+    const parts=c[el.dataset.copy].split(/(--[a-z-]+)/g);
+    el.replaceChildren(...parts.map((part,i)=>{
+      if(i%2===0) return part;
+      const flag=document.createElement("span");
+      flag.className="option-name";
+      flag.textContent=part;
+      return flag;
+    }));
+  }
   const files=await Promise.all(["examples.json","scene.svg","pool.diff","regression.py"].map(async path=>{
     const response=await fetch(path);
     if (!response.ok) throw Error(path);
@@ -286,7 +301,6 @@ async function init() {
   $("#turn").title=c.next;
   $("#turn").onclick=next;
   $("#other").onclick=()=>{takeOver();nextFaces();};
-  $("#intro").textContent=c.intro(examples.presets[0]);
   $("#held-log").textContent=examples.log.text;
   $("#alternative").textContent=c.alternative(examples.noReshuffle);
   for (const [index,line] of examples.log.lines.entries()) {

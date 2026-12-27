@@ -20,7 +20,10 @@ async function check(browser,engine,width) {
   assert((await simple.title()).includes("HUD"));
   assert((await simple.getAttribute('meta[name="description"]',"content")).includes("arithmetic"));
   assert(await simple.isVisible("noscript p"));
-  assert((await simple.textContent("noscript p")).includes("both practice questions return on the 16-question test"));
+  const fallback=await simple.textContent("noscript p");
+  assert(fallback.includes(`both of its ${examples.quick.startPractice} practice questions return on the ${examples.quick.exam}-question test`));
+  assert(fallback.includes("only the built-in arithmetic generator"));
+  assert(fallback.trim().split(/\s+/).length<=60);
   if(folder)await simple.screenshot({path:path.join(folder,"no-script.png")});
   await simple.close();
 
@@ -34,6 +37,10 @@ async function check(browser,engine,width) {
   assert(failureDelay<3000,"blocked WASM took "+failureDelay+"ms");
   assert(await blocked.isEnabled("#retry") && await blocked.isDisabled("#grow"));
   await checkOpeningResult(blocked);
+  await openingWords(blocked);
+  await blocked.locator(phone?".controls":"#experiment").evaluate(el=>el.scrollIntoView());
+  await blocked.waitForSelector("header.scrolled");
+  assert((await blocked.textContent("#status")).includes("Saved examples only"));
   if(folder)await blocked.screenshot({path:path.join(folder,"wasm-blocked.png")});
   await blocked.click("#retry");
   await blocked.waitForSelector('#experiment[data-state="ready"]',{timeout:20000});
@@ -91,8 +98,12 @@ async function check(browser,engine,width) {
     assert.equal(await p.inputValue("#exam"),String(r.exam));
     assert.equal(await text("#across"),"Seeds 0–99");
     assert((await text("#old .spread")).includes(String(r.original.stats.mean)));
-    const clean=r.original.stats.clean;
-    assert((await text("#clean-count")).includes(clean?clean+" of the seeds":"every seed from 0 to 99 had at least one repeat"));
+    const {first,last,clean}=r.original.stats;
+    const range=`from ${first} to ${last}`;
+    const outcome=clean===last-first+1?`none of the seeds ${range} had repeats`:
+      clean?`${clean} of the seeds ${range} had no repeats`:`every seed ${range} had at least one repeat`;
+    assert.equal(await text("#clean-count"),`For the ${r.exam}-question test, ${outcome} with HUD’s code.`);
+    assert((await text("#intro")).startsWith(`Both runs use ${r.practice} practice cards and the same seed.`));
     assert((await text("#route")).includes(`First test ${r.startExam} → Next test ${r.exam}`));
     assert.equal(await text("#run-seed"),"Seed "+r.seed);
     assert((await text("#old .spread")).includes(String(r.original.stats.low)));
@@ -107,6 +118,12 @@ async function check(browser,engine,width) {
     await sample(r);
     if(running)await hit("#motion");
   };
+  async function openingWords(page) {
+    const count=await page.evaluate(()=>[...document.querySelectorAll("header,#start")]
+      .map(n=>n.innerText).join(" ").trim().split(/\s+/).length);
+    assert(count<=60,"hero words "+count);
+    return count;
+  }
   async function checkOpeningResult(page) {
     const r=examples.quick;
     const line=await page.textContent("#held-log");
@@ -211,8 +228,12 @@ async function check(browser,engine,width) {
     assert(await p.isEnabled("#replay"));
     assert(await p.isEnabled("#fix"));
     assert(await p.isEnabled('#presets [value="17"]'));
+    await p.locator(phone?".controls":"#experiment").evaluate(el=>el.scrollIntoView());
+    await p.waitForSelector("header.scrolled");
     await capture("saved-fallback");
     await hit("#retry");
+    await hit(".brand");
+    await p.waitForSelector("header:not(.scrolled)");
   }
   await ready();
   assert.equal(await text("#status"),"Live Python");
@@ -225,14 +246,19 @@ async function check(browser,engine,width) {
   await p.locator("#flight").evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)).then(()=>true));
   await checkOpeningResult(p);
   assert((await p.getAttribute("#held-log","href")).endsWith("/train.py#L675"));
-  assert((await text("#hero-data")).includes(examples.quick.original.stats.mean+" of "+examples.quick.startPractice));
-  assert((await text("#alternative")).includes("0 repeats across seeds 0–99"));
+  const stats=examples.quick.original.stats;
+  const spread=`Seeds ${stats.first}–${stats.last}: ${stats.mean} of ${examples.quick.startPractice} practice cards repeat on average (range ${stats.low}–${stats.high}).`;
+  assert.equal(await text("#hero-data span"),spread);
+  assert((await text("#alternative")).includes("0 repeats across seeds 0 to 99"));
+  assert.equal(await text('[data-copy="note"]'),"Independent check. No model ran.");
+  assert.equal(await p.getAttribute(".brand","aria-label"),await p.title());
   for(const selector of ['[data-copy="why"]','[data-copy="scope"]']){
-    for(const flag of ["--taskset","--tasks-file"])assert((await text(selector)).includes(flag));
+    const flags=await p.locator(selector+" .option-name").evaluateAll(nodes=>
+      nodes.map(n=>[n.textContent,n.getClientRects().length]));
+    assert.deepEqual(flags,[["--tasks-file",1]]);
+    assert.doesNotMatch(await text(selector),/--taskset/);
   }
-  const wc=await p.evaluate(()=>[...document.querySelectorAll("header,#start")]
-    .map(n=>n.innerText).join(" ").trim().split(/\s+/).length);
-  assert(wc<=60,"hero words "+wc);
+  const wc=await openingWords(p);
   assert.equal(await text("#left-sum"),"1603 × 7721");
   assert((await text("#hero-data")).includes(examples.quick.original.stats.mean));
   for(const [role,name] of [["button","Pause"],["link","Grow the test"],
@@ -251,6 +277,7 @@ async function check(browser,engine,width) {
   assert(await p.locator("dialog").isVisible());
   assert.equal(await text("#cmd1"),examples.commands[0]);
   assert.equal(await text("#cmd2"),examples.commands[1]);
+  assert.equal(await text("#cmd-range"),spread+` ${stats.clean} seeds had no repeats.`);
   await targets();
   await capture("commands");
   await p.keyboard.press("Escape");
@@ -344,6 +371,7 @@ async function check(browser,engine,width) {
   await waitStats();
   assert.equal(await text("#old strong"),"3 of 5");
   assert.equal(await text("#fixed strong"),"0 of 5");
+  assert((await text("#intro")).startsWith("Both runs use 5 practice cards and the same seed."));
   await hit("#fix");
   await capture("custom");
   await p.fill("#exam","0");
@@ -364,6 +392,7 @@ async function check(browser,engine,width) {
   await p.fill("#exam","1");
   await ready();
   await waitStats();
+  assert((await text("#intro")).startsWith("Both runs use 1 practice "));
   await capture("single");
   // A scroll without a click must also reveal 16 → 17, then continue on its own.
   await reload();
@@ -387,6 +416,7 @@ async function check(browser,engine,width) {
   // Starting with reduced motion must skip the initial 0-of-8 frame.
   await p.emulateMedia({reducedMotion:"reduce"});
   await reload();
+  await openingWords(p);
   const before=await text("#left-sum");
   await hit("#motion");
   assert.notEqual(await text("#left-sum"),before);
@@ -441,6 +471,14 @@ async function check(browser,engine,width) {
   await targets();
   assert.deepEqual(await p.locator("#log-links a").evaluateAll(links=>links.map(a=>Number(a.hash.slice(2)))),examples.log.lines);
   await capture("scope");
+  if(engine==="chromium") {
+    for (const row of examples.presets.slice(0,2)) {
+      await hit(`#presets [value="${row.exam}"]`);
+      await sample(row);
+      await p.locator("#clean-count").evaluate(el=>el.scrollIntoView({block:"center"}));
+      await capture("scope-"+row.exam);
+    }
+  }
   await hit("footer .commands");
   await hit("#close");
   await p.keyboard.press("Tab");

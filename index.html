@@ -14,7 +14,7 @@
 <body>
   <noscript>
     <style>header,.skip{display:none}</style>
-    <p class="fallback">If you resume HUD’s short arithmetic example with the defaults at seed 0, both practice questions return on the 16-question test. Each run is clean on its own. Enable JavaScript to try other sizes and see two possible fixes.</p>
+    <p class="fallback">If you resume HUD’s short arithmetic run with the defaults at seed 0, both of its 2 practice questions return on the 16-question test. Each run is clean on its own, and only the built-in arithmetic generator does this. Turn on JavaScript to try other sizes and see two fixes.</p>
   </noscript>
   <a class="skip" href="#experiment" data-copy="keyboard"></a>
   <header>
@@ -55,10 +55,7 @@
         <a href="#experiment" id="begin" class="cta"><span data-copy="action"></span>
           <svg aria-hidden="true" viewBox="0 0 22 22"><path d="M11 2v17M3 11l8 8 8-8"/></svg>
         </a>
-        <aside>
-          <div><span id="status" role="status"></span><button id="retry" data-copy="retry" hidden></button></div>
-          <span data-copy="note"></span>
-        </aside>
+        <aside data-copy="note"></aside>
       </div>
     </section>
     <section id="experiment" tabindex="-1" aria-labelledby="lab-title">
@@ -104,7 +101,10 @@
               <button role="switch" aria-checked="false" id="fix"><i></i><span data-copy="fixSwitch"></span></button>
               <button id="replay" class="text-link"></button>
             </div>
-            <p id="notice" role="status"></p>
+            <div class="feedback">
+              <span id="status" role="status"></span><button id="retry" data-copy="retry" hidden></button>
+              <p id="notice" role="status"></p>
+            </div>
           </div>
         </div>
         <div class="sr" role="status" id="spoken"></div>

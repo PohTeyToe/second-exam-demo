@@ -1,6 +1,6 @@
 # The second exam
 
-An independent experiment with HUD’s Fireworks arithmetic cookbook. Growing a test on resume can put earlier practice questions on the new test when using the built-in arithmetic generator. The same ordered list supplied via `--tasks-file` or `--taskset` keeps the same shuffle when only the evaluation count changes. Each run still keeps its own practice and test questions separate.
+An independent experiment with HUD’s Fireworks arithmetic cookbook. Growing a test on resume can put earlier practice questions on the new test when using the built-in arithmetic generator. The same ordered list supplied via `--tasks-file` keeps the same shuffle when only the evaluation count changes. Each run still keeps its own practice and test questions separate.
 
 Serve this directory with `python3 -m http.server 5311 --bind 127.0.0.1` and open [the local page](http://127.0.0.1:5311/). All computation and assets stay local. No account or build step is required.
 
