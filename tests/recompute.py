@@ -1,62 +1,108 @@
-"""Rebuild the immediate first paint and check it against the pinned splitter."""
-from pathlib import Path
+"""Verify source integrity, recorded data, both CLI paths and the pasteable test."""
+from argparse import Namespace
 import hashlib
 import json
-import re
+from pathlib import Path
 import sys
+from unittest.mock import patch
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 import splits
 
-train = (root/'hud/train.py').read_text()
-taskset = (root/'hud/taskset.py').read_text()
-recipe = (root/'hud/README.md').read_text()
-for filename, checksum in json.loads((root/'hud/hashes.json').read_text()).items():
-    assert hashlib.sha256((root/'hud'/filename).read_bytes()).hexdigest() == checksum
+for name, expected in json.loads((root/'hud/hashes.json').read_text()).items():
+    assert hashlib.sha256((root/'hud'/name).read_bytes()).hexdigest() == expected
+splits.install(*( (root/p).read_text() for p in ("hud/train.py","hud/taskset.py","hud/README.md","pool.diff") ))
+data = splits.recording()
+recorded = root/"examples.json"
+encoded = json.dumps(data, indent=2)+"\n"
+if "--record" in sys.argv:
+    recorded.write_text(encoded)
+assert recorded.read_text()==encoded
+assert (splits.short.steps, splits.short.tasks_per_step, splits.short.eval_tasks)==(1,2,4)
+assert splits.short.require_update
+assert splits.resume.resume_from=="<account>/<run-id>/state-0005"
+assert (splits.resume.tasks_per_step,splits.resume.eval_tasks,splits.resume.seed)==(8,16,0)
+assert data["limit"]==splits.LIMIT and data["sweepLimit"]==splits.SWEEP_LIMIT
 
-splits.install(train,taskset)
-practice, first = splits.defaults.tasks_per_step, splits.defaults.eval_tasks
-sizes = list(map(int, re.findall(r'--eval-tasks (\d+)', recipe)))
-quick, large = sizes
-assert quick == 4 and '--tasks-per-step 2' in recipe
-assert (practice, first, large) == (8,16,128)
+# Directly call HUD's original generation and split functions independently of
+# the two run adapter, recording all ordered pairs, positions and seed ranges.
+def rows(practice, exam, seed, capacity):
+    source = splits.hud.make_taskset(count=capacity or practice+exam,seed=seed,
+                                     a=(1000,9999),b=(1000,9999))
+    training, test = splits.hud.split_taskset(source,train_count=practice,eval_count=exam,seed=seed)
+    return [t.pair for t in training], [t.pair for t in test]
 
-def check(mode, seed, count, size):
-    result = splits.run(dict(mode=mode,seed=seed,practice=count,exam=size,capacity=large))
-    # Recompute directly from the ordered task objects, independently of the UI adapter.
-    def rows(n, m):
-        pool = splits.make_taskset(count=n+m, seed=seed, a=(1000,9999), b=(1000,9999))
-        return [list(t.pair for t in g) for g in splits.split_taskset(
-            pool, train_count=n, eval_count=m, seed=seed)]
-    if mode == 'fixed':
-        old, exams = rows(count, max(large, size))
-        before, new, after = exams[:first], old, exams[:size]
-    else:
-        old, before = rows(2,quick) if mode == 'quick' else rows(count,first)
-        new, after = rows(count,size)
-    assert not set(old) & set(before) and not set(new) & set(after)
-    assert result['repeated']==len(set(old) & set(after))
-    assert result['startExam']==len(before) and result['startPractice']==len(old)
-    assert result['exam']==len(after) and result['practice']==len(new)
-    for i,x,j,y in result['samples']:
-        assert x==old[i-1] and y==after[j-1]
-        assert (x == y) == bool(result['repeated'])
-    return result
 
-records = {mode:check(mode,0,practice,size) for mode,size in
-           [('draw',large),('quick',first),('fixed',large)]}
-records['same'] = check('draw',0,practice,first)
-assert [r['repeated'] for r in records.values()] == [8,2,0,0]
-counts = [check('draw',s,practice,large)['repeated'] for s in range(100)]
-assert counts[42]==7 and min(counts)>0 and sum(counts)==755
-for size in range(1,large+1):
-    check('draw',-17,5,size)
-    check('fixed',42,5,size)
-out = root/'examples.json'
-encoded = json.dumps(records, indent=2)+'\n'
-if '--record' in sys.argv:
-    out.write_text(encoded)
-assert out.read_text() == encoded
-print('Recomputed presets', {k:r['repeated'] for k,r in records.items()})
-print('Seeds 0..99', len([n for n in counts if n]), sum(counts)/len(counts))
+def check(row):
+    p, n = row["practice"], row["exam"]
+    assert row["pool"] == max(136, p+max(128,n))
+    q, m = (2,4) if row["quick"] else (p,16)
+    assert (row["startPractice"],row["startExam"])==(q,m)
+    for name, capacity in (("original",None), ("fixed", row["pool"])):
+        result = row[name]
+        counts = []
+        for seed in [*range(100), int(row["seed"])]:
+            old, before = rows(q,m,seed,capacity)
+            new, after = rows(p,n,seed,capacity)
+            assert set(old).isdisjoint(before) and set(new).isdisjoint(after)
+            counts.append(len(set(old) & set(after)))
+            if capacity:
+                assert old == new[:q] and not counts[-1]
+        assert result["repeated"] == counts.pop()
+        assert result["stats"] == dict(first=0,last=99,high=max(counts),low=min(counts),
+                                        mean=sum(counts)/len(counts),clean=counts.count(0))
+        for i,x,j,y in result["samples"]:
+            assert old[i-1]==x and after[j-1]==y and (x==y)==bool(result["repeated"])
+
+
+for case in [data["quick"],*data["presets"]]:
+    check(case)
+    print(case["startPractice"],case["exam"],case["original"]["repeated"],case["original"]["stats"])
+assert [(r["exam"],r["original"]["repeated"]) for r in data["presets"]]==[(16,0),(17,4),(32,6),(64,8),(128,8)]
+assert data["quick"]["original"]["repeated"]==2
+assert data["quick"]["original"]["stats"]["mean"]==1.46
+assert data["presets"][1]["original"]["stats"]["mean"]==2.19
+assert data["presets"][-1]["original"]["stats"]["mean"]==7.55
+for s,p,n in [(42,8,128),(42,5,44),(-17,5,21),(4,1,1),(3,12,150)]:
+    check(splits.run(False,s,p,n))
+for n in range(16,129):
+    assert splits.run(False,0,8,n,False)["fixed"]["repeated"]==0
+for p,n in [(0,128),(8,0),(8,100001)]:
+    try:
+        splits.run(False,0,p,n)
+    except ValueError:
+        continue
+    raise AssertionError("invalid request accepted")
+
+# The printed test uses only the two selected functions and task.args.
+# Use the actual patched CLI parser without bringing in the training service.
+class Args:
+    @staticmethod
+    def setattr(obj,key,value):
+        assert obj is sys and key=="argv"
+        sys.argv=value
+
+scope={}
+exec((root/"regression.py").read_text(),scope)
+with patch.dict(sys.modules, train=splits.patched), patch.object(sys,"argv",[]):
+    scope["test_growing_exam"](Args())
+baseline = splits.arguments(splits.patched, "uv run train.py")
+assert not hasattr(baseline, "pool_size")
+assert [t.pair for t in splits.patched.resolve_rollout_source(baseline)[0]]==rows(8,16,0,None)[0]
+# The cookbook's test_default_rollout_source_has_disjoint_evaluation_tasks
+# constructs a Namespace without the new option, bypassing the CLI.
+legacy = Namespace(taskset=None, tasks_file=None, env_path=None, tasks_per_step=5,
+                   eval_tasks=3, seed=0, calibrate=False, min_a=10, max_a=99,
+                   min_b=10, max_b=99)
+def legacy_pairs(module):
+    return [[task.pair for task in part] for part in module.resolve_rollout_source(legacy)[:2]]
+assert legacy_pairs(splits.patched) == legacy_pairs(splits.hud)
+too_small = splits.arguments(splits.patched, "uv run train.py --pool-size 23")
+try:
+    splits.patched.resolve_rollout_source(too_small)
+except ValueError as e:
+    assert "need at least" in str(e)
+else:
+    raise AssertionError("small pool accepted")
+print("All recorded results, independent sweeps, patch and regression checks passed.")

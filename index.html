@@ -3,59 +3,130 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./style.css">
-  <link rel="preload" href="./examples.json" as="fetch" crossorigin>
   <title></title>
 </head>
 <body>
+  <a class="skip" href="#experiment" data-copy="keyboard"></a>
   <header>
-    <div class="brand">
-      <svg viewBox="0 0 40 40" aria-hidden="true">
-        <g stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
-          <path d="M3 9L25 3L33 31L11 37Z" fill="#ffbb49"/>
-          <path d="M14 4L36 8L31 36L9 32Z" fill="#fffef6"/>
-          <path d="M17 13l14 2m-15 3 14 2m-15 3 10 2" fill="none"/>
-        </g>
-      </svg>
-      <span data-copy="name"></span>
-    </div>
-    <div class="actions">
-      <a id="source" href="https://github.com/hud-evals/hud-python/blob/f920d5b42632ca645523221aa0fddff2c144423a/cookbooks/fireworks-rl-training/train.py#L89-L180" target="_blank" rel="noopener noreferrer">
-        <span data-copy="source"></span>
-        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3h9v9" stroke="currentColor" stroke-width="1.7" fill="none"/></svg>
+    <div class="bar">
+      <a class="brand" href="#start">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+            <path d="M3 9L25 3L33 31L11 37Z" fill="#ffbb49"/>
+            <path d="M14 4L36 8L31 36L9 32Z" fill="#fffef6"/>
+            <path d="M17 13l14 2m-15 3 14 2m-15 3 10 2" fill="none"/>
+          </g>
+        </svg><span data-copy="name"></span>
       </a>
-      <button id="motion"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1H4.5V13H1ZM7.5 1H11V13H7.5Z"/></svg><span></span></button>
+      <nav>
+        <button class="text-link commands" data-copy="source"></button>
+        <button id="motion"><svg viewBox="0 0 12 14" aria-hidden="true"><path/></svg><span></span></button>
+      </nav>
     </div>
   </header>
   <main hidden>
-    <div id="summary" aria-live="polite" aria-atomic="true">
-      <h1><em></em> <span></span></h1>
-      <p id="explain"></p>
-    </div>
-    <div id="desk"></div>
-    <div id="controls">
-      <div id="sizing">
-        <label for="exam" data-copy="size"></label>
-        <div class="track">
-          <input type="range" id="grow">
-          <button type="button" id="original"></button>
-          <button type="button" id="larger"></button>
+    <section id="start">
+      <h1><em data-copy="heroStart"></em> <span data-copy="heroEnd"></span></h1>
+      <p id="explain" data-copy="conditional"></p>
+      <div id="desk"></div>
+      <p id="hero-data"><strong></strong><span></span></p>
+      <a href="#experiment" id="begin" class="cta"><span data-copy="action"></span>
+        <svg aria-hidden="true" viewBox="0 0 22 22"><path d="M11 3v15M4 11l7 7 7-7"/></svg>
+      </a>
+      <aside><span id="status" role="status"></span><button id="retry" data-copy="retry" hidden></button>
+        <span data-copy="note"></span>
+      </aside>
+    </section>
+    <section id="experiment" tabindex="-1" aria-labelledby="lab-title">
+      <div class="wrap">
+        <div id="lab-intro">
+          <h2 id="lab-title" data-copy="change"></h2>
+          <p id="intro"></p>
         </div>
-        <input id="exam" inputmode="numeric" type="text" autocomplete="off">
+        <div class="workbench">
+          <div class="controls">
+            <div class="line"><label for="exam" data-copy="size"></label><input id="exam" inputmode="numeric" type="text" autocomplete="off"></div>
+            <input type="range" id="grow">
+            <div id="presets" role="group"></div>
+            <div class="inputs">
+              <label><span data-copy="training"></span><input type="text" id="practice" inputmode="numeric" autocomplete="off"></label>
+              <label><span data-copy="seed"></span><input type="text" id="seed" inputmode="numeric" autocomplete="off"></label>
+            </div>
+            <div class="options">
+              <button role="switch" aria-checked="false" id="fix"><i></i><span data-copy="fixSwitch"></span></button>
+              <button id="replay" class="text-link"></button>
+            </div>
+            <p id="notice" role="status"></p>
+          </div>
+          <div class="book">
+            <div class="book-top"><strong id="run-seed"></strong><span id="route"></span></div>
+            <p data-copy="compare" class="book-caption"></p>
+            <div class="columns">
+              <div id="old"><h3 data-copy="original"></h3><strong></strong><p class="spread"></p><p class="avg"></p></div>
+              <div id="fixed"><h3 data-copy="fixed"></h3><strong></strong><p class="spread"></p><p class="avg"></p></div>
+            </div>
+            <div id="pair">
+              <div class="slip"><small></small><b></b></div>
+              <svg aria-hidden="true" viewBox="0 0 44 28"><path d="M2 13C18 5 20 7 40 15m-10-13 11 13-16 9"/></svg>
+              <div class="slip"><small></small><b></b></div>
+            </div>
+            <p class="pair-note"></p>
+          </div>
+        </div>
+        <div class="sr" role="status" id="spoken"></div>
+        <a href="#change" class="text-link more" data-copy="tryFix"></a>
       </div>
-      <div class="options">
-        <select id="mode"></select>
-        <label><span id="practice-label"></span><input type="text" id="practice" inputmode="numeric" autocomplete="off"></label>
-        <label><span data-copy="seed"></span><input type="text" id="seed" inputmode="numeric" autocomplete="off"></label>
+    </section>
+    <section id="change" class="wrap" tabindex="-1">
+      <div>
+        <h2 data-copy="changeTitle"></h2>
+        <p data-copy="why"></p>
+        <p data-copy="changeBody"></p>
+        <p id="flag"></p>
+        <p data-copy="conditions"></p>
+        <p class="warning" data-copy="before"></p>
+        <div class="verdict"><strong id="quick-fix"></strong><small id="quick-range"></small></div>
       </div>
-    </div>
-    <aside>
-      <span id="status" role="status"></span>
-      <button id="retry" data-copy="retry" hidden></button>
-      <span data-copy="note"></span>
-    </aside>
+      <div class="code">
+        <div class="toolbar">
+          <button id="patch" aria-pressed="true" data-copy="patch"></button>
+          <button id="regression" aria-pressed="false" data-copy="regression"></button>
+          <button id="copy" class="text-link" data-copy="copy"></button>
+        </div>
+        <pre tabindex="0"><code></code></pre>
+        <p id="code-help"></p>
+      </div>
+    </section>
+    <footer>
+      <div class="wrap">
+        <h2 data-copy="headingScope"></h2>
+        <div class="scope"><p data-copy="scope"></p><p data-copy="boundaries"></p></div>
+        <details>
+          <summary data-copy="foot"></summary>
+          <p data-copy="inputShape"></p><p id="seed-note"></p>
+          <button class="commands text-link" data-copy="source"></button>
+        </details>
+        <div class="sources">
+          <a id="revision" target="_blank" rel="noopener noreferrer"></a>
+          <a href="hud/README.md" data-copy="readme"></a><a href="hud/train.py" data-copy="code"></a>
+          <a href="hud/taskset.py" data-copy="tasks"></a><a href="splits.py" data-copy="runtime"></a>
+          <a href="hud/LICENSE" data-copy="license"></a>
+        </div>
+      </div>
+    </footer>
   </main>
+  <dialog aria-labelledby="cmd-title">
+    <div class="line"><h2 id="cmd-title" data-copy="titleCommands"></h2><button id="close" data-copy="close" autofocus class="text-link"></button></div>
+    <p data-copy="naming"></p>
+    <h3 data-copy="firstCmd"></h3><pre id="cmd1"></pre>
+    <h3 data-copy="secondCmd"></h3><pre id="cmd2"></pre>
+    <p data-copy="paths"></p>
+    <p id="cmd-counts"></p><p id="cmd-range"></p>
+    <a href="hud/README.md" data-copy="readme"></a>
+  </dialog>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

@@ -1,0 +1,11 @@
+--- a/cookbooks/fireworks-rl-training/train.py
++++ b/cookbooks/fireworks-rl-training/train.py
+@@ -168,3 +168,3 @@
+     source = make_taskset(
+-        count=args.tasks_per_step + eval_count,
++        count=getattr(args, "pool_size", args.tasks_per_step + eval_count),
+         seed=args.seed,
+@@ -738,2 +738,3 @@
+     )
++    parser.add_argument("--pool-size", type=int, default=argparse.SUPPRESS)
+     parser.add_argument("--seed", type=int, default=0, help="task generation seed")

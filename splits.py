@@ -1,91 +1,163 @@
-"""Offline adapter around the unmodified HUD arithmetic recipe in hud/."""
+"""Offline adapter for the pinned HUD arithmetic recipe and its optional patch."""
+import argparse
 import ast
 from collections import Counter
+import copy
+import functools
 import json
+import os
 import random
+import re
+import shlex
+import sys
 from types import SimpleNamespace
 
+SEEDS = range(100)
+LIMIT = 100_000
+SWEEP_LIMIT = 2048
 
-def select(source, filename, names):
-    nodes = [n for n in ast.parse(source).body if getattr(n, "name", "") in names]
-    if {n.name for n in nodes} != names:
-        raise ValueError(filename)
-    code = "from __future__ import annotations\n" + "\n".join(
-        ast.get_source_segment(source, n) for n in nodes
-    )
-    exec(compile(code, filename, "exec"), globals())
+
+def patched_source(source, patch):
+    """Apply the checked-in unified diff, rejecting any mismatch in the source."""
+    lines = source.splitlines(keepends=True)
+    output = []
+    cursor = 0
+    for line in patch.splitlines(keepends=True)[2:]:
+        if line.startswith("@@"):
+            start = int(re.match(r"@@ -(\d+)", line)[1]) - 1
+            output.extend(lines[cursor:start])
+            cursor = start
+            continue
+        if line[0] in " -":
+            if lines[cursor] != line[1:]:
+                raise ValueError("Patch context differs")
+            cursor += 1
+        if line[0] in " +":
+            output.append(line[1:])
+    return "".join(output + lines[cursor:])
+
+
+def select(source, name, names, env):
+    items = []
+    for node in ast.parse(source).body:
+        key = node.targets[0].id if isinstance(node, ast.Assign) else getattr(node, "name", "")
+        if key in names:
+            items.append(ast.get_source_segment(source, node))
+    if len(items) != len(names):
+        raise ValueError(name)
+    code = "from __future__ import annotations\n" + "\n".join(items)
+    exec(compile(code, name, "exec"), env)
 
 
 def multiply(*, a, b):
-    # Keep exactly the ordered input pair. No model, answer or grading.
-    return SimpleNamespace(slug=f"{a}x{b}", pair=(a, b))
+    # Replace model task packaging only. Order matters, so 3×4 differs from 4×3.
+    return SimpleNamespace(slug=f"{a}x{b}", pair=(a, b), args=dict(a=a, b=b))
 
 
 multiply.env = None
 
 
-def LocalRuntime(_):
-    return None
+def recipe(train, taskset):
+    env = dict(Counter=Counter, random=random, argparse=argparse, os=os,
+               multiply=multiply, LocalRuntime=lambda _: None)
+    select(taskset, "hud/taskset.py", {"Taskset"}, env)
+    select(train, "hud/train.py", {
+        "DEFAULT_BASE_MODEL", "DEFAULT_TOKENIZER_MODEL", "DEFAULT_RENDERER", "SERVERLESS_URL",
+        "make_taskset", "split_taskset", "resolve_rollout_source", "parse_args", "validate_args"
+    }, env)
+    return SimpleNamespace(**env)
 
 
-def install(train, taskset):
-    select(taskset, "hud/taskset.py", {"Taskset"})
-    select(train, "hud/train.py", {"make_taskset", "split_taskset", "resolve_rollout_source"})
-    options = {}
-    for node in ast.walk(ast.parse(train)):
-        if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "add_argument":
-            for kw in node.keywords:
-                if kw.arg == "default" and isinstance(kw.value, ast.Constant):
-                    options[node.args[0].value[2:].replace("-", "_")] = kw.value.value
-    global defaults
-    defaults = SimpleNamespace(**options, taskset=None, tasks_file=None, calibrate=False)
+def arguments(module, command):
+    old = sys.argv
+    try:
+        sys.argv = shlex.split(command.replace("\\\n", " "))[2:]
+        args = module.parse_args()
+        module.validate_args(args)
+        return args
+    finally:
+        sys.argv = old
 
 
-def draw(seed, practice, exam):
-    args = SimpleNamespace(**vars(defaults))
+def install(train, taskset, readme, diff):
+    global hud, patched, short, resume, default, sizes, commands, capacity
+    hud = recipe(train, taskset)
+    patched = recipe(patched_source(train, diff), taskset)
+    examples = re.findall(r"```bash\n(uv run train\.py.*?)\n```", readme, flags=re.S)
+    commands = [next(x for x in examples if flag in x)
+                for flag in ("--require-update", "--resume-from")]
+    short, resume = (arguments(hud, cmd) for cmd in commands)
+    default = arguments(hud, next(x for x in examples if x == "uv run train.py"))
+    large = arguments(hud, next(x for x in examples if "--eval-before" in x)).eval_tasks
+    base = default.eval_tasks
+    sizes = [base, base+1, base*2, base*4, large]
+    capacity = default.tasks_per_step + large
+    sweep.cache_clear()
+
+
+def draw(template, seed, practice, exam, pool):
+    args = copy.copy(template)
     args.seed, args.tasks_per_step, args.eval_tasks = seed, practice, exam
-    train, test, _ = resolve_rollout_source(args)
-    return train, test
+    implementation = hud
+    if pool is not None:
+        implementation = patched
+        args.pool_size = pool
+    training, test, _ = implementation.resolve_rollout_source(args)
+    train_pairs = [task.pair for task in training]
+    test_pairs = [task.pair for task in test]
+    if not set(train_pairs).isdisjoint(test_pairs):
+        raise AssertionError("Overlap within one split")
+    return train_pairs, test_pairs
 
 
-def fixed_list(seed, practice, before, after, capacity):
-    # A single ordered source, like reusing an unchanged task file with enough rows.
-    src = make_taskset(count=practice + max(before, after, capacity), seed=seed,
-                       a=(defaults.min_a, defaults.max_a), b=(defaults.min_b, defaults.max_b))
-    def take(size):
-        return split_taskset(src, train_count=practice, eval_count=size, seed=seed)
-    return take(before), take(after)
+def compare(quick, seed, practice, exam, pool):
+    first = short if quick else default
+    count = first.tasks_per_step if quick else practice
+    old, _ = draw(first, seed, count, first.eval_tasks, pool)
+    new, test = draw(resume, seed, practice, exam, pool)
+    positions = {pair: n for n, pair in enumerate(test, 1)}
+    hits = [(n, pair, positions[pair], pair) for n, pair in enumerate(old, 1) if pair in positions]
+    return dict(repeated=len(hits), samples=hits[:8] or [(1, old[0], 1, test[0])],
+                samePractice=old == new[:count])
 
 
-def run(request):
-    seed, practice, exam = [int(request[k]) for k in ('seed', 'practice', 'exam')]
-    mode = request['mode']
-    start_exam = 4 if mode == 'quick' else defaults.eval_tasks
-    start_practice = 2 if mode == 'quick' else practice
-    if min(practice, exam) < 1 or practice + max(start_exam, exam) > 100000:
+@functools.lru_cache(maxsize=256)
+def sweep(quick, practice, exam, pool):
+    counts = [compare(quick, s, practice, exam, pool)["repeated"] for s in SEEDS]
+    return dict(low=min(counts), high=max(counts), mean=sum(counts)/len(counts),
+                clean=counts.count(0), first=SEEDS.start, last=SEEDS.stop-1)
+
+
+def run(quick, seed, practice, exam, stats=True):
+    if min(practice, exam) < 1 or practice + max(exam, default.eval_tasks) > LIMIT:
         raise ValueError("size")
-    if mode == 'fixed':
-        old, new = fixed_list(seed, practice, start_exam, exam, request["capacity"])
-    elif mode in ('draw', 'quick'):
-        old = draw(seed, start_practice, start_exam)
-        new = draw(seed, practice, exam)
-    else:
-        raise ValueError("mode")
-    original, first_test = old
-    resumed, next_test = new
-    positions = {row.pair: i for i, row in enumerate(next_test, 1)}
-    if ({t.pair for t in original}.intersection(t.pair for t in first_test)
-            or {t.pair for t in resumed}.intersection(positions)):
-        raise AssertionError("within-run overlap")
-    matches = []
-    for index, task in enumerate(original, 1):
-        if task.pair in positions:
-            matches.append([index, task.pair, positions[task.pair], task.pair])
-    samples = matches[:8] or [[1, next(iter(original)).pair, 1, next(iter(next_test)).pair]]
-    return dict(mode=mode, seed=str(seed), practice=len(resumed), exam=len(next_test),
-                startPractice=len(original), startExam=len(first_test),
-                repeated=len(matches), samples=samples)
+    if quick and (practice, exam) != (resume.tasks_per_step, resume.eval_tasks):
+        raise ValueError("README settings")
+    # Reserve enough slots for both runs, unchanged for the full slider range.
+    pool = max(capacity, practice + max(sizes[-1], exam))
+    if pool > LIMIT:
+        pool = LIMIT
+    original = compare(quick, seed, practice, exam, None)
+    fixed = compare(quick, seed, practice, exam, pool)
+    if fixed["repeated"] or not fixed["samePractice"]:
+        raise AssertionError("Fixed pool lost its prefix")
+    if stats and pool <= SWEEP_LIMIT:
+        original["stats"] = sweep(quick, practice, exam, None)
+        fixed["stats"] = sweep(quick, practice, exam, pool)
+    return dict(quick=quick, seed=str(seed), practice=practice, exam=exam, pool=pool,
+                startPractice=short.tasks_per_step if quick else practice,
+                startExam=short.eval_tasks if quick else default.eval_tasks,
+                original=original, fixed=fixed)
+
+
+def recording():
+    p, s = default.tasks_per_step, default.seed
+    return dict(quick=run(True, s, resume.tasks_per_step, resume.eval_tasks),
+                presets=[run(False, s, p, size) for size in sizes],
+                commands=commands, limit=LIMIT, sweepLimit=SWEEP_LIMIT)
 
 
 def calculate(raw):
-    return json.dumps(run(json.loads(raw)))
+    request = json.loads(raw)
+    return json.dumps(run(request['quick'], int(request['seed']),
+                          request['practice'], request['exam'], request['stats']))

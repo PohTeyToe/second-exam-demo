@@ -1,15 +1,41 @@
 # The second exam
 
-An independent first-screen experiment with HUD’s Fireworks arithmetic cookbook. No model, checkpoint, cloud service or account is used. The copier illustrates the repeated questions. The equation, its positions and the total come from the split data.
+An independent experiment with HUD’s Fireworks arithmetic cookbook. Growing a test on resume can put earlier practice questions on the new test. Each run still keeps its own practice and test questions separate.
 
-Serve this directory with `python3 -m http.server 5311 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:5311/). Static files only. Run `python3 -B tests/recompute.py` on Python 3.12 to verify all recorded examples and source hashes. Add `--record` to regenerate the example data. With Playwright available to Node and the site running, `node tests/browser.cjs` exercises the desktop and phone layouts. Set `HUD_TEST_IMAGES` to a directory outside this repo to capture the states.
+Serve this directory with `python3 -m http.server 5311 --bind 127.0.0.1` and open [the local page](http://127.0.0.1:5311/). All computation and assets stay local. No account or build step is required.
+
+## What happens
+
+The opening pairs two separate README examples. The short run has two training tasks and four evaluation tasks. The resume example uses the defaults of eight and sixteen. At seed zero both earlier questions appear in the later test. The README does not prescribe this sequence. Its printed resume path is a placeholder. A successful one-step run would save `final-state`.
+
+Choose **Grow the test** to hold the practice count and seed steady while changing the test size. The first test has sixteen questions. Try another seed, a different practice count or a custom test size. Both columns show the number of earlier practice questions on the new test. **Use fixed pool** shows the example pair for the proposed change. Pause stops both the printer and automatic growth. Reduced motion allows manual steps.
 
 ## What runs
 
-- The immediate example is saved in `examples.json`. Once Python is ready the worker reruns it and all subsequent input locally. It reads the pinned source files, extracts the original Taskset class, make_taskset, split_taskset and resolve_rollout_source, and uses the recipe’s CLI defaults. The adapter records ordered multiplicands instead of constructing model tasks and has an inert runtime. No answers or scores are produced.
-- Fresh draw compares the original evaluation size with a resized test at the same seed and training count. Short run starts at the README’s two training and four evaluation tasks and resumes at the selected counts. Fixed list generates one ordered pool large enough for both splits and the full preset slider range. Both calls share it. That comparison starts with a different training draw and cannot repair an older checkpoint. No physical task file is loaded.
-- Each split is checked for internal overlap. Only the first training set versus the second test is counted. The drawing cycles through up to eight actual matches. With none it shows the first question from each side for comparison. The signed integer seed and positive counts run in the browser. The demo limits the combined pool to 100,000 items for memory. This limit belongs to the demo.
-- HUD’s published before-and-after comparison used a single evaluation set within one run. Changing the split across a simulated resume does not test that result.
+- The worker reads the original Python sources and selects the Taskset class, argument parser, validator, arithmetic generator, splitter and source resolver. It parses the original README commands. A lightweight replacement for `multiply` records the ordered operands, and runtime creation does nothing. Repeats require both operands to match in order.
+- The page opens on a saved result from `examples.json`. When Python loads, it checks the opening counts and computes each selected seed live. Ranges and means for the presets use saved sweeps over seeds 0–99. Custom sweeps run locally for pools up to 2,048. Larger pools show the selected seed alone. The browser limits the pool to 100,000 questions, including the first split. It accepts signed integer seeds and positive integer counts.
+- The restart is hypothetical. No checkpoint, model, optimizer, hosted service or scoring code runs. The result says nothing about scores. HUD’s published before-and-after result used one split within one run.
+
+## Proposed change
+
+The worker applies [the diff](pool.diff) in memory to a second copy of the pinned source. For generated tasks, supply the same `--pool-size` on both runs. With the flag omitted, the original draw stays intact. A pool of 136 covers all the presets at the default practice count. Each edit starts a separate comparison. Larger custom inputs may need a larger pool from the first run.
+
+Keep the generation environment, seed, operand ranges and pool size fixed. Keep or increase the practice count. The earlier training prefix then stays outside the next test. Increasing the practice count can still move earlier test items into training. The first draw changes, so a new pool cannot repair an old checkpoint.
+
+To use the suggestion in the pinned HUD checkout, apply the diff at the repository root and paste [the regression](regression.py) into `cookbooks/fireworks-rl-training/test_train.py`. The test needs the cookbook’s usual test environment. It makes no model request.
+
+## Verification
+
+From this directory, use Python 3.12 for the numerical checks. The browser suite expects the local server above, Playwright available to Node and all three browser engines installed.
+
+```sh
+python3.12 -B tests/recompute.py
+HUD_TEST_IMAGES=../shots-final node tests/browser.cjs
+```
+
+The first command verifies the source hashes and every saved example, checks positions and counts against direct calls to the generation and split functions, and exercises the patch and regression with the local task recorder. Add `--record` to regenerate the saved data. This does not run the full SDK suite.
+
+The second command checks desktop and touch layouts in Chromium, Firefox and WebKit in sequence. Omit `HUD_TEST_IMAGES` to skip screenshots. The test browser uses an in-memory clipboard.
 
 ## Sources
 

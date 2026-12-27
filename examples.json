@@ -1,190 +1,652 @@
 {
-  "draw": {
-    "mode": "draw",
-    "seed": "0",
-    "practice": 8,
-    "exam": 128,
-    "startPractice": 8,
-    "startExam": 16,
-    "repeated": 8,
-    "samples": [
-      [
-        1,
-        [
-          5203,
-          1635
-        ],
-        6,
-        [
-          5203,
-          1635
-        ]
-      ],
-      [
-        2,
-        [
-          6745,
-          2749
-        ],
-        74,
-        [
-          6745,
-          2749
-        ]
-      ],
-      [
-        3,
-        [
-          4735,
-          8391
-        ],
-        113,
-        [
-          4735,
-          8391
-        ]
-      ],
-      [
-        4,
-        [
-          5523,
-          3944
-        ],
-        80,
-        [
-          5523,
-          3944
-        ]
-      ],
-      [
-        5,
-        [
-          7038,
-          8339
-        ],
-        10,
-        [
-          7038,
-          8339
-        ]
-      ],
-      [
-        6,
-        [
-          4257,
-          6886
-        ],
-        77,
-        [
-          4257,
-          6886
-        ]
-      ],
-      [
-        7,
-        [
-          2472,
-          8791
-        ],
-        18,
-        [
-          2472,
-          8791
-        ]
-      ],
-      [
-        8,
-        [
-          5625,
-          3302
-        ],
-        49,
-        [
-          5625,
-          3302
-        ]
-      ]
-    ]
-  },
   "quick": {
-    "mode": "quick",
+    "quick": true,
     "seed": "0",
     "practice": 8,
     "exam": 16,
+    "pool": 136,
     "startPractice": 2,
     "startExam": 4,
-    "repeated": 2,
-    "samples": [
-      [
-        1,
+    "original": {
+      "repeated": 2,
+      "samples": [
         [
-          8624,
-          7131
+          1,
+          [
+            8624,
+            7131
+          ],
+          2,
+          [
+            8624,
+            7131
+          ]
         ],
-        2,
         [
-          8624,
-          7131
+          2,
+          [
+            1603,
+            7721
+          ],
+          3,
+          [
+            1603,
+            7721
+          ]
         ]
       ],
-      [
-        2,
+      "samePractice": false,
+      "stats": {
+        "low": 0,
+        "high": 2,
+        "mean": 1.46,
+        "clean": 8,
+        "first": 0,
+        "last": 99
+      }
+    },
+    "fixed": {
+      "repeated": 0,
+      "samples": [
         [
-          1603,
-          7721
-        ],
-        3,
-        [
-          1603,
-          7721
+          1,
+          [
+            5968,
+            1641
+          ],
+          1,
+          [
+            9463,
+            4002
+          ]
         ]
-      ]
-    ]
+      ],
+      "samePractice": true,
+      "stats": {
+        "low": 0,
+        "high": 0,
+        "mean": 0.0,
+        "clean": 100,
+        "first": 0,
+        "last": 99
+      }
+    }
   },
-  "fixed": {
-    "mode": "fixed",
-    "seed": "0",
-    "practice": 8,
-    "exam": 128,
-    "startPractice": 8,
-    "startExam": 16,
-    "repeated": 0,
-    "samples": [
-      [
-        1,
-        [
-          5968,
-          1641
+  "presets": [
+    {
+      "quick": false,
+      "seed": "0",
+      "practice": 8,
+      "exam": 16,
+      "pool": 136,
+      "startPractice": 8,
+      "startExam": 16,
+      "original": {
+        "repeated": 0,
+        "samples": [
+          [
+            1,
+            [
+              5203,
+              1635
+            ],
+            1,
+            [
+              9700,
+              1211
+            ]
+          ]
         ],
-        1,
-        [
-          9463,
-          4002
-        ]
-      ]
-    ]
-  },
-  "same": {
-    "mode": "draw",
-    "seed": "0",
-    "practice": 8,
-    "exam": 16,
-    "startPractice": 8,
-    "startExam": 16,
-    "repeated": 0,
-    "samples": [
-      [
-        1,
-        [
-          5203,
-          1635
+        "samePractice": true,
+        "stats": {
+          "low": 0,
+          "high": 0,
+          "mean": 0.0,
+          "clean": 100,
+          "first": 0,
+          "last": 99
+        }
+      },
+      "fixed": {
+        "repeated": 0,
+        "samples": [
+          [
+            1,
+            [
+              5968,
+              1641
+            ],
+            1,
+            [
+              9463,
+              4002
+            ]
+          ]
         ],
-        1,
-        [
-          9700,
-          1211
-        ]
-      ]
-    ]
-  }
+        "samePractice": true,
+        "stats": {
+          "low": 0,
+          "high": 0,
+          "mean": 0.0,
+          "clean": 100,
+          "first": 0,
+          "last": 99
+        }
+      }
+    },
+    {
+      "quick": false,
+      "seed": "0",
+      "practice": 8,
+      "exam": 17,
+      "pool": 136,
+      "startPractice": 8,
+      "startExam": 16,
+      "original": {
+        "repeated": 4,
+        "samples": [
+          [
+            3,
+            [
+              4735,
+              8391
+            ],
+            7,
+            [
+              4735,
+              8391
+            ]
+          ],
+          [
+            6,
+            [
+              4257,
+              6886
+            ],
+            8,
+            [
+              4257,
+              6886
+            ]
+          ],
+          [
+            7,
+            [
+              2472,
+              8791
+            ],
+            1,
+            [
+              2472,
+              8791
+            ]
+          ],
+          [
+            8,
+            [
+              5625,
+              3302
+            ],
+            5,
+            [
+              5625,
+              3302
+            ]
+          ]
+        ],
+        "samePractice": false,
+        "stats": {
+          "low": 0,
+          "high": 5,
+          "mean": 2.19,
+          "clean": 8,
+          "first": 0,
+          "last": 99
+        }
+      },
+      "fixed": {
+        "repeated": 0,
+        "samples": [
+          [
+            1,
+            [
+              5968,
+              1641
+            ],
+            1,
+            [
+              9463,
+              4002
+            ]
+          ]
+        ],
+        "samePractice": true,
+        "stats": {
+          "low": 0,
+          "high": 0,
+          "mean": 0.0,
+          "clean": 100,
+          "first": 0,
+          "last": 99
+        }
+      }
+    },
+    {
+      "quick": false,
+      "seed": "0",
+      "practice": 8,
+      "exam": 32,
+      "pool": 136,
+      "startPractice": 8,
+      "startExam": 16,
+      "original": {
+        "repeated": 6,
+        "samples": [
+          [
+            1,
+            [
+              5203,
+              1635
+            ],
+            7,
+            [
+              5203,
+              1635
+            ]
+          ],
+          [
+            3,
+            [
+              4735,
+              8391
+            ],
+            12,
+            [
+              4735,
+              8391
+            ]
+          ],
+          [
+            4,
+            [
+              5523,
+              3944
+            ],
+            3,
+            [
+              5523,
+              3944
+            ]
+          ],
+          [
+            5,
+            [
+              7038,
+              8339
+            ],
+            20,
+            [
+              7038,
+              8339
+            ]
+          ],
+          [
+            6,
+            [
+              4257,
+              6886
+            ],
+            23,
+            [
+              4257,
+              6886
+            ]
+          ],
+          [
+            7,
+            [
+              2472,
+              8791
+            ],
+            9,
+            [
+              2472,
+              8791
+            ]
+          ]
+        ],
+        "samePractice": false,
+        "stats": {
+          "low": 3,
+          "high": 8,
+          "mean": 6.46,
+          "clean": 0,
+          "first": 0,
+          "last": 99
+        }
+      },
+      "fixed": {
+        "repeated": 0,
+        "samples": [
+          [
+            1,
+            [
+              5968,
+              1641
+            ],
+            1,
+            [
+              9463,
+              4002
+            ]
+          ]
+        ],
+        "samePractice": true,
+        "stats": {
+          "low": 0,
+          "high": 0,
+          "mean": 0.0,
+          "clean": 100,
+          "first": 0,
+          "last": 99
+        }
+      }
+    },
+    {
+      "quick": false,
+      "seed": "0",
+      "practice": 8,
+      "exam": 64,
+      "pool": 136,
+      "startPractice": 8,
+      "startExam": 16,
+      "original": {
+        "repeated": 8,
+        "samples": [
+          [
+            1,
+            [
+              5203,
+              1635
+            ],
+            2,
+            [
+              5203,
+              1635
+            ]
+          ],
+          [
+            2,
+            [
+              6745,
+              2749
+            ],
+            20,
+            [
+              6745,
+              2749
+            ]
+          ],
+          [
+            3,
+            [
+              4735,
+              8391
+            ],
+            21,
+            [
+              4735,
+              8391
+            ]
+          ],
+          [
+            4,
+            [
+              5523,
+              3944
+            ],
+            9,
+            [
+              5523,
+              3944
+            ]
+          ],
+          [
+            5,
+            [
+              7038,
+              8339
+            ],
+            45,
+            [
+              7038,
+              8339
+            ]
+          ],
+          [
+            6,
+            [
+              4257,
+              6886
+            ],
+            7,
+            [
+              4257,
+              6886
+            ]
+          ],
+          [
+            7,
+            [
+              2472,
+              8791
+            ],
+            55,
+            [
+              2472,
+              8791
+            ]
+          ],
+          [
+            8,
+            [
+              5625,
+              3302
+            ],
+            35,
+            [
+              5625,
+              3302
+            ]
+          ]
+        ],
+        "samePractice": false,
+        "stats": {
+          "low": 5,
+          "high": 8,
+          "mean": 7.18,
+          "clean": 0,
+          "first": 0,
+          "last": 99
+        }
+      },
+      "fixed": {
+        "repeated": 0,
+        "samples": [
+          [
+            1,
+            [
+              5968,
+              1641
+            ],
+            1,
+            [
+              9463,
+              4002
+            ]
+          ]
+        ],
+        "samePractice": true,
+        "stats": {
+          "low": 0,
+          "high": 0,
+          "mean": 0.0,
+          "clean": 100,
+          "first": 0,
+          "last": 99
+        }
+      }
+    },
+    {
+      "quick": false,
+      "seed": "0",
+      "practice": 8,
+      "exam": 128,
+      "pool": 136,
+      "startPractice": 8,
+      "startExam": 16,
+      "original": {
+        "repeated": 8,
+        "samples": [
+          [
+            1,
+            [
+              5203,
+              1635
+            ],
+            6,
+            [
+              5203,
+              1635
+            ]
+          ],
+          [
+            2,
+            [
+              6745,
+              2749
+            ],
+            74,
+            [
+              6745,
+              2749
+            ]
+          ],
+          [
+            3,
+            [
+              4735,
+              8391
+            ],
+            113,
+            [
+              4735,
+              8391
+            ]
+          ],
+          [
+            4,
+            [
+              5523,
+              3944
+            ],
+            80,
+            [
+              5523,
+              3944
+            ]
+          ],
+          [
+            5,
+            [
+              7038,
+              8339
+            ],
+            10,
+            [
+              7038,
+              8339
+            ]
+          ],
+          [
+            6,
+            [
+              4257,
+              6886
+            ],
+            77,
+            [
+              4257,
+              6886
+            ]
+          ],
+          [
+            7,
+            [
+              2472,
+              8791
+            ],
+            18,
+            [
+              2472,
+              8791
+            ]
+          ],
+          [
+            8,
+            [
+              5625,
+              3302
+            ],
+            49,
+            [
+              5625,
+              3302
+            ]
+          ]
+        ],
+        "samePractice": false,
+        "stats": {
+          "low": 5,
+          "high": 8,
+          "mean": 7.55,
+          "clean": 0,
+          "first": 0,
+          "last": 99
+        }
+      },
+      "fixed": {
+        "repeated": 0,
+        "samples": [
+          [
+            1,
+            [
+              5968,
+              1641
+            ],
+            1,
+            [
+              9463,
+              4002
+            ]
+          ]
+        ],
+        "samePractice": true,
+        "stats": {
+          "low": 0,
+          "high": 0,
+          "mean": 0.0,
+          "clean": 100,
+          "first": 0,
+          "last": 99
+        }
+      }
+    }
+  ],
+  "commands": [
+    "uv run train.py \\\n  --steps 1 \\\n  --tasks-per-step 2 \\\n  --group-size 4 \\\n  --max-tokens 2048 \\\n  --eval-tasks 4 \\\n  --require-update",
+    "uv run train.py --resume-from \"<account>/<run-id>/state-0005\""
+  ],
+  "limit": 100000,
+  "sweepLimit": 2048
 }
