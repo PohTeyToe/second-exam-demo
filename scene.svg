@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 354" role="img" id="scene" fill="none">
+  <defs>
+    <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r=".85" fill="#272938" opacity=".3"/>
+    </pattern>
+    <pattern id="stripe" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M1 0V5" stroke="#162735" opacity=".37" stroke-width="1.6"/>
+    </pattern>
+    <path id="leaf" d="M2 4H343L346 248H0Z"/>
+    <g id="rules" stroke-width="1.7" stroke-linecap="round">
+      <path d="M24 68H319M24 199H319"/>
+      <path d="M24 220H108M122 220H134M160 220H239"/>
+    </g>
+  </defs>
+  <g stroke="#182a35" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <g id="printer" transform="translate(410 10)">
+      <ellipse cx="150" cy="296" rx="177" ry="16" fill="#202932" opacity=".11" stroke="none"/>
+      <path d="M47 135L38 34Q37 27 45 27H253Q260 27 260 34L252 140" fill="#455766"/>
+      <path d="M53 112L48 38H249L243 112" fill="url(#stripe)"/>
+      <g class="feed">
+        <path d="M80 102L64 12L231 0L239 100" fill="#fff0ad"/>
+        <path d="M61 101L56 5L224 14L225 100" fill="#ffdd73"/>
+        <path d="M75 47L104 48M75 55L194 60M76 66L176 70" stroke="#b18b37" stroke-width="3"/>
+        <path d="M74 29L129 32" stroke-width="6"/>
+      </g>
+      <path d="M36 248V287Q36 296 48 296H256Q267 296 267 285V246Z" fill="#263844"/>
+      <path d="M12 141L37 89Q41 81 55 81H245Q258 81 263 90L288 143Z" fill="#ff9066"/>
+      <path d="M51 93H250L259 111H42Z" fill="#22313d"/>
+      <path d="M47 104L51 93H249L254 104Z" fill="#111f29"/>
+      <path d="M56 97L62 85H239L244 97Z" fill="#fff0b9" stroke="none"/>
+      <path d="M18 136H281Q292 136 292 149V265Q292 279 280 279H20Q8 279 8 266V149Q8 136 18 136Z" fill="#fa6338"/>
+      <path d="M11 156V147Q11 140 20 140H281" stroke="#ffab74" stroke-width="4"/>
+      <path d="M11 244H289V264Q289 276 278 276H22Q11 276 11 264Z" fill="#d7492c" stroke="none"/>
+      <path d="M11 244H289V264Q289 276 278 276H22Q11 276 11 264Z" fill="url(#dots)" stroke="none"/>
+      <path d="M9 244H291"/>
+      <rect x="27" y="154" width="80" height="23" rx="5" fill="#243946"/>
+      <rect x="35" y="161" width="62" height="9" rx="1" fill="#88b1ab" stroke="none"/>
+      <path class="scan" d="M38 161V170" stroke-width="5" stroke="#eaff9e"/>
+      <g fill="#192b37" stroke="none">
+        <path d="M118 158h4v15h-4zm8 0h4v15h-4zm8 0h4v15h-4zm8 0h4v15h-4zm8 0h4v15h-4z"/>
+      </g>
+      <circle cx="228" cy="165" r="8" fill="#ffdc65"/>
+      <circle cx="258" cy="165" r="13" fill="#87e1c6"/>
+      <circle cx="254" cy="161" r="3" fill="white" stroke="none"/>
+      <path d="M33 242V212Q33 198 46 198H254Q267 198 267 212V242" fill="#304351"/>
+      <path d="M43 245V220H257V245" fill="#13232c"/>
+      <path d="M57 244L35 297Q32 302 43 302H257Q267 302 264 296L243 244" fill="#506271"/>
+      <g class="print">
+        <path d="M71 230H229L248 303Q239 317 205 317L55 310Q42 307 48 300Z" fill="#fffef8"/>
+        <path d="M55 310Q74 308 80 300L248 303" stroke-width="2"/>
+        <path d="M83 246H146M82 257H176M80 278H101M119 278H205" stroke="#a7b2ba" stroke-width="3"/>
+        <path class="mark" d="M78 267H216" stroke="#ffd558" stroke-width="9"/>
+      </g>
+    </g>
+    <g id="yellow" transform="translate(37 40) rotate(-7 170 125)">
+      <use href="#leaf" x="3" y="18" fill="#182a35" opacity=".14"/>
+      <use href="#leaf" x="0" y="12" fill="#cda349"/>
+      <use href="#leaf" y="7" fill="#f8cb59"/>
+      <use href="#leaf" fill="#ffe388"/>
+      <path d="M1 6H342V31H1Z" stroke="none" fill="url(#dots)" opacity=".55"/>
+      <path d="M5 7H339" stroke="#fff2bb"/>
+      <use href="#rules" stroke="#cb9c4b"/>
+      <path d="M284 30l8 9 20-19" stroke="#273e4a" stroke-width="4"/>
+      <path d="M288 31l7 6 20-18" stroke="#273e4a" stroke-width="2"/>
+      <path d="M26 140L318 134" stroke="#ffbe34" stroke-width="35" opacity=".64"/>
+      <g class="paper-text">
+        <text x="19" y="49" class="label" id="left-name"/>
+        <text x="172" y="150" class="sum" id="left-sum"/>
+      </g>
+      <path d="M44 165q102-6 260-1" stroke-width="2.3"/>
+      <path d="M268 215q12-14 18-3l7 8 14-19" stroke="#ab7b31" stroke-width="2"/>
+      <g transform="translate(207 -12) rotate(8) scale(.85)">
+        <path d="M0 23V6q0-13 10-13 10 0 10 13v32q0 10-8 10T4 38V9" stroke-width="5" stroke="#273946"/>
+        <path d="M7 30V10" stroke-width="2.4" stroke="#fafafa"/>
+      </g>
+    </g>
+    <g id="white" transform="translate(736 40) rotate(6 170 125)">
+      <use href="#leaf" x="3" y="18" fill="#182a35" opacity=".14"/>
+      <use href="#leaf" y="12" fill="#ced9de"/>
+      <use href="#leaf" y="6" fill="#e3e9ec"/>
+      <use href="#leaf" fill="#fffefa"/>
+      <path d="M2 4H343V65H2Z" stroke="none" fill="#e0effd"/>
+      <path d="M3 5H342V63H3" stroke-width="2.5" stroke="#192c39"/>
+      <use href="#rules" stroke="#afc7d6"/>
+      <path d="M301 21l19 4" stroke-width="4"/>
+      <path d="M309 212L346 202L346 248H293Z" fill="#f1e9dd" stroke="none"/>
+      <path d="M345 201Q342 224 294 248L304 204Z" fill="#d4e2ea"/>
+      <path class="marker mark" d="M30 146L312 135" stroke="#ffe077" stroke-width="35"/>
+      <g class="paper-text">
+        <text x="26" y="48" class="label" id="right-name"/>
+        <text x="172" y="150" class="sum" id="right-sum"/>
+      </g>
+      <path class="circle mark" d="M282 100C190 70 25 91 15 132C4 202 317 197 331 135C340 97 266 81 205 83" stroke="#e64628" stroke-width="4.5" pathLength="1"/>
+    </g>
+  </g>
+</svg>

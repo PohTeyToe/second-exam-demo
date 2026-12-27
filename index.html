@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="preload" href="./examples.json" as="fetch" crossorigin>
+  <title></title>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <g stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+          <path d="M3 9L25 3L33 31L11 37Z" fill="#ffbb49"/>
+          <path d="M14 4L36 8L31 36L9 32Z" fill="#fffef6"/>
+          <path d="M17 13l14 2m-15 3 14 2m-15 3 10 2" fill="none"/>
+        </g>
+      </svg>
+      <span data-copy="name"></span>
+    </div>
+    <div class="actions">
+      <a id="source" href="https://github.com/hud-evals/hud-python/blob/f920d5b42632ca645523221aa0fddff2c144423a/cookbooks/fireworks-rl-training/train.py#L89-L180" target="_blank" rel="noopener noreferrer">
+        <span data-copy="source"></span>
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3h9v9" stroke="currentColor" stroke-width="1.7" fill="none"/></svg>
+      </a>
+      <button id="motion"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1H4.5V13H1ZM7.5 1H11V13H7.5Z"/></svg><span></span></button>
+    </div>
+  </header>
+  <main hidden>
+    <div id="summary" aria-live="polite" aria-atomic="true">
+      <h1><em></em> <span></span></h1>
+      <p id="explain"></p>
+    </div>
+    <div id="desk"></div>
+    <div id="controls">
+      <div id="sizing">
+        <label for="exam" data-copy="size"></label>
+        <div class="track">
+          <input type="range" id="grow">
+          <button type="button" id="original"></button>
+          <button type="button" id="larger"></button>
+        </div>
+        <input id="exam" inputmode="numeric" type="text" autocomplete="off">
+      </div>
+      <div class="options">
+        <select id="mode"></select>
+        <label><span id="practice-label"></span><input type="text" id="practice" inputmode="numeric" autocomplete="off"></label>
+        <label><span data-copy="seed"></span><input type="text" id="seed" inputmode="numeric" autocomplete="off"></label>
+      </div>
+    </div>
+    <aside>
+      <span id="status" role="status"></span>
+      <button id="retry" data-copy="retry" hidden></button>
+      <span data-copy="note"></span>
+    </aside>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
