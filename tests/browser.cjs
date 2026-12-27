@@ -20,7 +20,7 @@ async function check(browser,engine,width) {
   assert((await simple.title()).includes("HUD"));
   assert((await simple.getAttribute('meta[name="description"]',"content")).includes("arithmetic"));
   assert(await simple.isVisible("noscript p"));
-  assert((await simple.textContent("noscript p")).includes("16 to 17"));
+  assert((await simple.textContent("noscript p")).includes("both practice questions return on the 16-question test"));
   if(folder)await simple.screenshot({path:path.join(folder,"no-script.png")});
   await simple.close();
 
@@ -33,6 +33,7 @@ async function check(browser,engine,width) {
   const failureDelay=Date.now()-stoppedAt;
   assert(failureDelay<3000,"blocked WASM took "+failureDelay+"ms");
   assert(await blocked.isEnabled("#retry") && await blocked.isDisabled("#grow"));
+  await checkOpeningResult(blocked);
   if(folder)await blocked.screenshot({path:path.join(folder,"wasm-blocked.png")});
   await blocked.click("#retry");
   await blocked.waitForSelector('#experiment[data-state="ready"]',{timeout:20000});
@@ -106,6 +107,14 @@ async function check(browser,engine,width) {
     await sample(r);
     if(running)await hit("#motion");
   };
+  async function checkOpeningResult(page) {
+    const r=examples.quick;
+    const line=await page.textContent("#held-log");
+    assert.equal(line,examples.log.text);
+    assert.equal(line,`Evaluation reward=... on ${r.exam} held-out tasks`);
+    assert.equal(await page.textContent("#held-result"),`${r.original.repeated} of these ${r.exam} were practice.`);
+    assert.doesNotMatch(await page.textContent("#start"),/Separately|\b17\b/);
+  }
   const checkHero=async index=>{
     const r=examples.quick;
     const [i,pair,j,other]=r.original.samples[index];
@@ -214,9 +223,8 @@ async function check(browser,engine,width) {
   assert(await p.evaluate(()=>document.querySelector("#begin").getBoundingClientRect().bottom<=innerHeight));
   await checkHero(1);
   await p.locator("#flight").evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)).then(()=>true));
-  assert.equal(await text("#held-log"),examples.log.text);
+  await checkOpeningResult(p);
   assert((await p.getAttribute("#held-log","href")).endsWith("/train.py#L675"));
-  assert.equal(await text("#held-result"),examples.presets[1].original.repeated+" of these "+examples.presets[1].exam+" were practice.");
   assert((await text("#hero-data")).includes(examples.quick.original.stats.mean+" of "+examples.quick.startPractice));
   assert((await text("#alternative")).includes("0 repeats across seeds 0–99"));
   for(const selector of ['[data-copy="why"]','[data-copy="scope"]']){

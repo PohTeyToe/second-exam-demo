@@ -18,6 +18,7 @@ function hero(row) {
   opening(row,question);
   $("#hero-data strong").textContent=c.seedLabel(row.seed);
   $("#hero-data span").textContent=c.spread(row.original.stats,row.startPractice);
+  $("#held-result").textContent=c.returns(row);
   $("#quick-fix").textContent=c.exampleResult(row);
   $("#quick-range").textContent=c.exampleRange(row.original.stats,row.fixed.stats);
 }
@@ -286,10 +287,7 @@ async function init() {
   $("#turn").onclick=next;
   $("#other").onclick=()=>{takeOver();nextFaces();};
   $("#intro").textContent=c.intro(examples.presets[0]);
-  const oneMore=examples.presets[1];
   $("#held-log").textContent=examples.log.text;
-  $("#held-result").textContent=c.returns(oneMore);
-  $("#increment").textContent=c.increment(oneMore);
   $("#alternative").textContent=c.alternative(examples.noReshuffle);
   for (const [index,line] of examples.log.lines.entries()) {
     const link=document.createElement("a");

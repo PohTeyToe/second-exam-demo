@@ -141,7 +141,8 @@ with redirect_stdout(help_text):
 assert "if omitted, train plus eval count" in " ".join(help_text.getvalue().split())
 # Verify each line link and the quoted output, with only the score elided.
 lines = (root/"hud/train.py").read_text().splitlines()
-assert data["log"] == dict(lines=[409,587,675], text="Evaluation reward=... on 17 held-out tasks")
+assert data["quick"]["exam"] == splits.resume.eval_tasks == 16
+assert data["log"] == dict(lines=[409,587,675], text=f"Evaluation reward=... on {data['quick']['exam']} held-out tasks")
 assert all("held-out tasks" in lines[i-1] for i in data["log"]["lines"])
 assert data["noReshuffle"] == dict(first=0,last=99,high=0)
 assert [r["original"]["stats"]["clean"] for r in data["presets"]] == [100,8,0,0,0]

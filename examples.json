@@ -1031,7 +1031,7 @@
   "limit": 100000,
   "sweepLimit": 2048,
   "log": {
-    "text": "Evaluation reward=... on 17 held-out tasks",
+    "text": "Evaluation reward=... on 16 held-out tasks",
     "lines": [
       409,
       587,

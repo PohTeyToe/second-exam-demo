@@ -98,7 +98,7 @@ def install(train, taskset, readme, diff):
     log_lines = [i for i, line in enumerate(train.splitlines(), 1)
                  if "held-out tasks" in line and 'f"' in line]
     template = train.splitlines()[log_lines[-1]-1].strip().removeprefix('f"').removesuffix(r'\n"')
-    log_text = template.replace("{eval_reward:.3f}", "...").replace("{len(eval_taskset)}", str(sizes[1]))
+    log_text = template.replace("{eval_reward:.3f}", "...").replace("{len(eval_taskset)}", str(resume.eval_tasks))
     sweep.cache_clear()
 
 

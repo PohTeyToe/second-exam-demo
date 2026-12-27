@@ -83,7 +83,6 @@ h1 em {display:block;font-style:normal;color:var(--accent)}
 #held-log {font:600 clamp(12px,1.02vw,17px)/1.6 var(--mono);letter-spacing:-.018em;text-decoration-color:#b3a9a0;display:flex;align-items:center;min-height:44px}
 #held-log:hover {text-decoration-color:var(--ink)}
 .held p {font-size:clamp(15px,1.22vw,19px);margin:3px 0 6px;letter-spacing:-.03em}
-#increment {font:600 .94em var(--mono);color:var(--accent);margin-right:.45em}
 .cta,.more {display:inline-flex;align-items:center;justify-content:space-between;gap:36px;padding:0 24px;height:60px;font-size:18px;font-weight:650;letter-spacing:-.024em;background:var(--accent);color:white;text-decoration:none;border-radius:10px;box-shadow:0 4px #7a210a;margin:27px 0 23px}
 .cta:hover,.more:hover {background:#972811}
 .cta:active,.more:active,#motion:active,#presets button:active {transform:translateY(2px);box-shadow:none}
@@ -318,7 +317,6 @@ dialog a {margin-top:12px}
   .held {padding-left:10px;border-width:3px;margin-top:15px;width:100%}
   #held-log {font-size:clamp(10.5px,3.13vw,14px);letter-spacing:-.025em}
   .held p {font-size:13px;margin-top:0}
-  #increment {font-size:12px}
   #change h3 {margin-top:18px}
   .cta {font-size:16px;margin:19px 0 15px;padding:0 20px;gap:26px;height:49px}
   .cta svg {width:19px}
@@ -385,7 +383,6 @@ dialog a {margin-top:12px}
   nav .commands,#hero-data {font-size:11px}
   #hero-data {gap:6px}
   .brand {letter-spacing:-.055em}
-  .held p {display:grid;gap:3px}
   #held-log {font-size:10.8px;letter-spacing:-.045em}
   .toolbar button {font-size:12px}
   .readout,.controls {padding:12px}
