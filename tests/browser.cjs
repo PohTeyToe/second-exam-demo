@@ -13,7 +13,7 @@ async function check(browser,engine,width) {
   const phone=width===390;
   const p=await browser.newPage({viewport:{width,height:phone?844:900},hasTouch:phone,
     ...(phone && engine!=="firefox"?{isMobile:true}:{})});
-  p.setDefaultTimeout(16000);
+  p.setDefaultTimeout(20000);
   p.on("pageerror",e=>errors.push(e.message));
   p.on("console",m=>{
     if(m.type()==="error")errors.push(m.text());
@@ -31,7 +31,7 @@ async function check(browser,engine,width) {
   const hit=s=>phone?p.tap(s):p.click(s);
   const capture=async(name,full=false)=>{
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),engine+" "+width+" "+name);
-    if (!dest || engine!=="chromium" && !["opening","fixed","regression"].includes(name))return;
+    if (!dest || engine!=="chromium" && !["opening","fixed","regression","one-more","scroll-only","reduced-entry"].includes(name))return;
     const folder=path.join(dest,engine,String(width));
     fs.mkdirSync(folder,{recursive:true});
     const y=await p.evaluate(()=>window.scrollY);
@@ -45,9 +45,25 @@ async function check(browser,engine,width) {
     assert.equal(await text("#old strong"),`${r.original.repeated} of ${r.startPractice}`);
     assert.equal(await text("#fixed strong"),`0 of ${r.startPractice}`);
     assert.equal(await p.inputValue("#exam"),String(r.exam));
-    assert((await text("#old .avg")).includes(String(r.original.stats.mean)));
+    assert.equal(await text("#across"),"Seeds 0–99");
+    assert((await text("#old .spread")).includes(String(r.original.stats.mean)));
+    assert((await text("#clean-count")).includes(String(r.original.stats.clean)));
+    assert((await text("#route")).includes(`First test ${r.startExam} → Next test ${r.exam}`));
+    assert.equal(await text("#run-seed"),"Seed "+r.seed);
     assert((await text("#old .spread")).includes(String(r.original.stats.low)));
     assert((await text("#old .spread")).includes(String(r.original.stats.high)));
+  };
+  const waitRow=async r=>{
+    await p.waitForFunction(row=>document.querySelector("#experiment").dataset.state==="ready" &&
+      document.querySelector("#exam").value===String(row.exam) &&
+      document.querySelector("#old strong").textContent===row.original.repeated+" of "+row.startPractice,r);
+    await sample(r);
+  };
+  const waitStats=()=>p.waitForFunction(()=>document.querySelector("#across").textContent!=="");
+  const reload=async()=>{
+    await p.goto("about:blank");
+    await p.goto(base);
+    await ready();
   };
   if (engine==="chromium") {
     await p.route("**/worker.js",route=>route.fulfill({status:200,contentType:"application/javascript",
@@ -59,11 +75,20 @@ async function check(browser,engine,width) {
     await capture("loading");
     await state("error");
     assert(await p.isDisabled("#grow"));
+    assert(await p.isEnabled("#replay"));
+    assert(await p.isEnabled("#fix"));
+    assert(await p.isEnabled('#presets [value="17"]'));
     await capture("saved-fallback");
     await hit("#retry");
   }
   await ready();
   assert.equal(await text("#status"),"Live Python");
+  await p.evaluate(()=>document.fonts.ready);
+  assert(await p.evaluate(()=>document.fonts.check("650 18px Sora")&&
+    document.fonts.check('600 18px "IBM Plex Mono"')&&
+    [...document.fonts].filter(f=>f.status==="loaded").length>=2));
+  assert(await p.evaluate(()=>document.querySelector("#begin").getBoundingClientRect().bottom<=innerHeight));
+  assert.equal(await p.getAttribute("#left-bars","d"),await p.getAttribute("#right-bars","d"));
   const wc=await p.evaluate(()=>[...document.querySelectorAll("header,#start")]
     .map(n=>n.innerText).join(" ").trim().split(/\s+/).length);
   assert(wc<=60,"hero words "+wc);
@@ -76,6 +101,7 @@ async function check(browser,engine,width) {
   }
   assert.equal(await p.getByRole("img",{name:/^Practice question/}).count(),1);
   await hit("#motion");
+  if (!phone) await p.mouse.move(0,0);
   assert(await p.locator("#desk").evaluate(d=>d.getAnimations({subtree:true}).every(a=>a.playState==="paused")));
   await capture("opening");
   await capture("full",true);
@@ -87,19 +113,24 @@ async function check(browser,engine,width) {
   await p.keyboard.press("Escape");
   await p.locator("dialog").waitFor({state:"hidden"});
   const prev=await text("#left-sum");
+  const barcode=await p.getAttribute("#left-bars","d");
   await hit("#motion");
   await p.waitForFunction(old=>document.querySelector("#left-sum").textContent!==old,prev,{timeout:8000});
-  await hit("#motion");
+  assert.notEqual(await p.getAttribute("#left-bars","d"),barcode);
+  assert.equal(await p.getAttribute("#left-bars","d"),await p.getAttribute("#right-bars","d"));
   await capture("second-match");
+  // Press the main action with motion on, then let it run without interaction.
   await hit("#begin");
   await p.waitForURL("**/#experiment");
-  await sample(examples.presets[0]);
-  await capture("unchanged");
-  await hit("#motion");
-  await p.waitForFunction(()=>document.querySelector("#exam").value==="17");
-  await sample(examples.presets[1]);
+  await waitRow(examples.presets[1]);
   await capture("one-more");
+  await waitRow(examples.presets[2]);
+  assert.equal(await text("#replay"),"Stop growth");
   // An edit takes over the automatic growth.
+  await hit('#presets [value="16"]');
+  await sample(examples.presets[0]);
+  assert.equal(await text("#replay"),"Replay growth");
+  await capture("unchanged");
   await hit('#presets [value="32"]');
   await sample(examples.presets[2]);
   await capture("test-32");
@@ -141,7 +172,7 @@ async function check(browser,engine,width) {
   await p.fill("#practice","5");
   await p.fill("#exam","44");
   await ready();
-  await p.waitForFunction(()=>document.querySelector("#old .avg").textContent!=="");
+  await waitStats();
   assert.equal(await text("#old strong"),"3 of 5");
   assert.equal(await text("#fixed strong"),"0 of 5");
   await hit("#fix");
@@ -158,18 +189,38 @@ async function check(browser,engine,width) {
   await state("invalid");
   await p.fill("#seed","-17");
   await ready();
-  await p.waitForFunction(()=>document.querySelector("#old .avg").textContent!=="");
+  await waitStats();
   await capture("recovered");
   await p.fill("#practice","1");
   await p.fill("#exam","1");
   await ready();
-  await p.waitForFunction(()=>document.querySelector("#old .avg").textContent!=="");
+  await waitStats();
   await capture("single");
-  await p.fill("#practice","8");
-  await p.fill("#seed","0");
-  await hit('#presets [value="17"]');
-  await sample(examples.presets[1]);
+  // A scroll without a click must also reveal 16 → 17, then continue on its own.
+  await reload();
+  await p.locator("#experiment").evaluate(el=>el.scrollIntoView());
+  await p.waitForFunction(()=>document.querySelector("#replay").textContent==="Stop growth");
+  await waitRow(examples.presets[1]);
+  await capture("scroll-only");
+  await waitRow(examples.presets[2]);
+  await hit("#motion");
+  await p.evaluate(()=>window.scrollTo(0,0));
+  await hit("#begin");
+  await waitRow(examples.presets[1]);
+  await capture("paused-entry");
+  // Starting with reduced motion must skip the initial 0-of-8 frame.
   await p.emulateMedia({reducedMotion:"reduce"});
+  await reload();
+  const before=await text("#left-sum");
+  await hit("#motion");
+  assert.notEqual(await text("#left-sum"),before);
+  await hit("#begin");
+  await waitRow(examples.presets[1]);
+  await capture("reduced-entry");
+  if(engine==="chromium"){
+    await p.waitForTimeout(4700);
+    await sample(examples.presets[1]);
+  }
   await p.waitForFunction(()=>document.querySelector("#replay").textContent==="Next size");
   assert.equal(await p.locator("#desk").evaluate(d=>d.getAnimations({subtree:true}).length),0);
   await hit("#replay");
@@ -205,7 +256,7 @@ async function check(browser,engine,width) {
   await hit("#close");
   await p.keyboard.press("Tab");
   if(!phone){
-    for(const w of [320,340,360,361,375,390,410,411,680,681,768,800,801,970,971,1024,1280,1440,1920]){
+    for(const w of [320,340,360,370,371,375,390,410,411,600,601,680,768,800,850,851,930,931,1024,1100,1101,1280,1440,1920]){
       await p.setViewportSize({width:w,height:900});
       await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
       const dimensions=await p.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);

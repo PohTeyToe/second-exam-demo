@@ -8,12 +8,16 @@ Serve this directory with `python3 -m http.server 5311 --bind 127.0.0.1` and ope
 
 The opening pairs two separate README examples. The short run has two training tasks and four evaluation tasks. The resume example uses the defaults of eight and sixteen. At seed zero both earlier questions appear in the later test. The README does not prescribe this sequence. Its printed resume path is a placeholder. A successful one-step run would save `final-state`.
 
-Choose **Grow the test** to hold the practice count and seed steady while changing the test size. The first test has sixteen questions. Try another seed, a different practice count or a custom test size. Both columns show the number of earlier practice questions on the new test. **Use fixed pool** shows the example pair for the proposed change. Pause stops both the printer and automatic growth. Reduced motion allows manual steps.
+The printer is an illustration. Each slip shows an actual ordered pair and its position. The matching stripes encode the two operands as narrow and wide bars. These marks belong only to the illustration.
+
+Choose **Grow the test** and watch what happens when only the test size changes. At seed zero, growing the test from sixteen to seventeen questions brings back four of the eight earlier practice questions. Scrolling to the experiment also shows that comparison. With reduced motion it stays there until you choose the next size. Pause stops both the printer and automatic growth.
+
+Try another seed, a different practice count or a custom test size. Each column gives the repeat count at the selected seed with a summary for seeds 0–99 underneath. **Use fixed pool** switches the example pair to the proposed change. Expand the reproduction details for the number of seeds with no repeats.
 
 ## What runs
 
 - The worker reads the original Python sources and selects the Taskset class, argument parser, validator, arithmetic generator, splitter and source resolver. It parses the original README commands. A lightweight replacement for `multiply` records the ordered operands, and runtime creation does nothing. Repeats require both operands to match in order.
-- The page opens on a saved result from `examples.json`. When Python loads, it checks the opening counts and computes each selected seed live. Ranges and means for the presets use saved sweeps over seeds 0–99. Custom sweeps run locally for pools up to 2,048. Larger pools show the selected seed alone. The browser limits the pool to 100,000 questions, including the first split. It accepts signed integer seeds and positive integer counts.
+- The page opens on a saved result from `examples.json`. While Python loads, the saved presets support playback, direct selection and the fixed-pool switch. Once ready, Python checks the opening counts and computes each selected seed live. Ranges and means for the presets use saved sweeps over seeds 0–99. Custom sweeps run locally for pools up to 2,048. Larger pools show the selected seed alone. The browser limits the pool to 100,000 questions, including the first split. It accepts signed integer seeds and positive integer counts.
 - The restart is hypothetical. No checkpoint, model, optimizer, hosted service or scoring code runs. The result says nothing about scores. HUD’s published before-and-after result used one split within one run.
 
 ## Proposed change
@@ -42,3 +46,5 @@ The second command checks desktop and touch layouts in Chromium, Firefox and Web
 The unmodified [cookbook](https://github.com/hud-evals/hud-python/tree/f920d5b42632ca645523221aa0fddff2c144423a/cookbooks/fireworks-rl-training) files train.py and README.md and [Taskset](https://github.com/hud-evals/hud-python/blob/f920d5b42632ca645523221aa0fddff2c144423a/hud/eval/taskset.py) are under hud/ with [HUD’s license](hud/LICENSE) and hashes.
 
 The local runtime is from the [Pyodide 0.27.7 release](https://registry.npmjs.org/pyodide/-/pyodide-0.27.7.tgz), unmodified. [Pyodide source](https://github.com/pyodide/pyodide/tree/0.27.7) and [MPL 2.0](runtime/LICENSE). It includes [CPython 3.12.7](https://github.com/python/cpython/tree/v3.12.7) under its [license](runtime/PYTHON-LICENSE).
+
+The local Latin fonts are [Sora variable](https://registry.npmjs.org/@fontsource-variable/sora/-/sora-6.0.1.tgz) and [IBM Plex Mono 600](https://registry.npmjs.org/@fontsource/ibm-plex-mono/-/ibm-plex-mono-6.0.1.tgz). Both are unmodified WOFF2 assets from Fontsource under the SIL Open Font License 1.1. See [Sora’s license](fonts/sora-OFL.txt) and [IBM Plex Mono’s license](fonts/ibm-plex-mono-OFL.txt).

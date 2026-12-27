@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <link rel="icon" href="data:,">
+  <link rel="preload" href="./fonts/sora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
   <title></title>
 </head>
@@ -14,11 +16,8 @@
     <div class="bar">
       <a class="brand" href="#start">
         <svg viewBox="0 0 40 40" aria-hidden="true">
-          <g stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
-            <path d="M3 9L25 3L33 31L11 37Z" fill="#ffbb49"/>
-            <path d="M14 4L36 8L31 36L9 32Z" fill="#fffef6"/>
-            <path d="M17 13l14 2m-15 3 14 2m-15 3 10 2" fill="none"/>
-          </g>
+          <rect y="3" width="40" height="34" rx="9" fill="currentColor"/>
+          <path d="M7 12h26M7 19h11v12H7zm15 0h11v12H22Z" stroke="#dbff62" fill="#dbff62" stroke-width="2"/>
         </svg><span data-copy="name"></span>
       </a>
       <nav>
@@ -29,16 +28,21 @@
   </header>
   <main hidden>
     <section id="start">
-      <h1><em data-copy="heroStart"></em> <span data-copy="heroEnd"></span></h1>
-      <p id="explain" data-copy="conditional"></p>
-      <div id="desk"></div>
-      <p id="hero-data"><strong></strong><span></span></p>
-      <a href="#experiment" id="begin" class="cta"><span data-copy="action"></span>
-        <svg aria-hidden="true" viewBox="0 0 22 22"><path d="M11 3v15M4 11l7 7 7-7"/></svg>
-      </a>
-      <aside><span id="status" role="status"></span><button id="retry" data-copy="retry" hidden></button>
-        <span data-copy="note"></span>
-      </aside>
+      <div class="machine">
+        <div id="desk"></div>
+        <p id="hero-data"><strong></strong><span></span></p>
+      </div>
+      <div class="finding">
+        <h1><span data-copy="heroStart"></span> <em data-copy="heroEnd"></em></h1>
+        <p id="explain" data-copy="conditional"></p>
+        <a href="#experiment" id="begin" class="cta"><span data-copy="action"></span>
+          <svg aria-hidden="true" viewBox="0 0 22 22"><path d="M11 2v17M3 11l8 8 8-8"/></svg>
+        </a>
+        <aside>
+          <div><span id="status" role="status"></span><button id="retry" data-copy="retry" hidden></button></div>
+          <span data-copy="note"></span>
+        </aside>
+      </div>
     </section>
     <section id="experiment" tabindex="-1" aria-labelledby="lab-title">
       <div class="wrap">
@@ -47,6 +51,20 @@
           <p id="intro"></p>
         </div>
         <div class="workbench">
+          <div class="readout">
+            <div class="readout-top"><strong id="run-seed"></strong><span id="route"></span></div>
+            <div class="readout-caption"><p data-copy="compare"></p><small id="across"></small></div>
+            <div class="columns">
+              <div id="old"><h3 data-copy="original"></h3><strong></strong><p class="spread"></p></div>
+              <div id="fixed"><h3 data-copy="fixed"></h3><strong></strong><p class="spread"></p></div>
+            </div>
+            <div id="pair">
+              <div class="slip"><small></small><b></b></div>
+              <svg aria-hidden="true" viewBox="0 0 44 28"><path d="M3 14H41M29 3l12 11-12 11"/></svg>
+              <div class="slip"><small></small><b></b></div>
+            </div>
+            <p class="pair-note"></p>
+          </div>
           <div class="controls">
             <div class="line"><label for="exam" data-copy="size"></label><input id="exam" inputmode="numeric" type="text" autocomplete="off"></div>
             <input type="range" id="grow">
@@ -61,23 +79,11 @@
             </div>
             <p id="notice" role="status"></p>
           </div>
-          <div class="book">
-            <div class="book-top"><strong id="run-seed"></strong><span id="route"></span></div>
-            <p data-copy="compare" class="book-caption"></p>
-            <div class="columns">
-              <div id="old"><h3 data-copy="original"></h3><strong></strong><p class="spread"></p><p class="avg"></p></div>
-              <div id="fixed"><h3 data-copy="fixed"></h3><strong></strong><p class="spread"></p><p class="avg"></p></div>
-            </div>
-            <div id="pair">
-              <div class="slip"><small></small><b></b></div>
-              <svg aria-hidden="true" viewBox="0 0 44 28"><path d="M2 13C18 5 20 7 40 15m-10-13 11 13-16 9"/></svg>
-              <div class="slip"><small></small><b></b></div>
-            </div>
-            <p class="pair-note"></p>
-          </div>
         </div>
         <div class="sr" role="status" id="spoken"></div>
-        <a href="#change" class="text-link more" data-copy="tryFix"></a>
+        <a href="#change" class="more"><span data-copy="tryFix"></span>
+          <svg aria-hidden="true" viewBox="0 0 22 22"><path d="M11 2v17M3 11l8 8 8-8"/></svg>
+        </a>
       </div>
     </section>
     <section id="change" class="wrap" tabindex="-1">
@@ -106,7 +112,7 @@
         <div class="scope"><p data-copy="scope"></p><p data-copy="boundaries"></p></div>
         <details>
           <summary data-copy="foot"></summary>
-          <p data-copy="inputShape"></p><p id="seed-note"></p>
+          <p id="clean-count"></p><p data-copy="inputShape"></p><p id="seed-note"></p>
           <button class="commands text-link" data-copy="source"></button>
         </details>
         <div class="sources">

@@ -6,19 +6,16 @@ const fields = [$("#practice"),$("#exam"),$("#seed")];
 const [practice,exam,seed] = fields;
 const grow = $("#grow");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-const phone = matchMedia("(max-width: 680px)");
 const sha = "f920d5b42632ca645523221aa0fddff2c144423a";
 let examples, quick, current, worker, readyTimeout, debounce, statDelay, growth;
 let ready=false, paused=false, question=0, useFix=false, revision=0;
-let watching=false, started=false, playing=false, step=0;
+let watching=false, started=false, playing=false, step=1, edited=false;
 let patch, test, source, copyTimer;
 
-function sceneLayout() {
-  const narrow = phone.matches;
-  $("#scene").setAttribute("viewBox", narrow ? "0 0 780 480" : "0 0 1120 354");
-  $("#printer").setAttribute("transform", narrow ? "translate(268 0) scale(.82)" : "translate(410 10)");
-  $("#yellow").setAttribute("transform", narrow ? "translate(25 190) rotate(-5 170 125)" : "translate(37 40) rotate(-7 170 125)");
-  $("#white").setAttribute("transform", narrow ? "translate(399 190) rotate(5 170 125)" : "translate(736 40) rotate(6 170 125)");
+// Each receipt carries the same pair in binary, with the two operands kept in order.
+function bars(pair) {
+  return pair.map(n=>n.toString(2).padStart(14,"0")).join("").split("")
+    .map((bit,i)=>`M${i*7.4} 0h${bit==="1"?5:2}v38h-${bit==="1"?5:2}Z`).join("");
 }
 
 function hero(row) {
@@ -28,6 +25,8 @@ function hero(row) {
   $("#right-name").textContent = `${c.test}  ${c.item(j)}`;
   $("#left-sum").textContent = c.expression(a);
   $("#right-sum").textContent = c.expression(b);
+  $("#left-bars").setAttribute("d",bars(a));
+  $("#right-bars").setAttribute("d",bars(b));
   $("#scene").setAttribute("aria-label",c.illustration(row.original.samples[question]));
   $("#hero-data strong").textContent=c.seedLabel(row.seed);
   $("#hero-data span").textContent=c.spread(row.original.stats);
@@ -47,21 +46,41 @@ function motion() {
   $("#desk").classList.toggle("paused",stopped);
   $("#replay").textContent=still.matches||paused?c.step:playing?c.pauseGrowth:c.replay;
   clearTimeout(growth);
-  if (!stopped && playing && watching && ready) growth=setTimeout(advance,step===0?1550:2250);
+  // Hold the first changed split long enough to read. Leaving the result pauses the timer.
+  if (!stopped && playing && watching && !document.hidden) {
+    growth=setTimeout(advance,step===0?520:step===1?4400:2600);
+  }
 }
 function advance() {
   step=(step+1)%examples.presets.length;
   exam.value=examples.presets[step].exam;
   if (step===examples.presets.length-1) playing=false;
-  submit(true);
+  showStep();
+  motion();
+}
+function showStep() {
+  // The checked presets also work while the local Python runtime is loading.
+  if (ready) return submit(true);
+  const row=examples.presets[step];
+  slider(row.exam);
+  display(row);
+}
+function begin() {
+  if (edited) return;
+  started=true;
+  playing=!still.matches && !paused;
+  step=playing?0:1;
+  exam.value=examples.presets[step].exam;
+  showStep();
   motion();
 }
 function autoplay() {
-  if (!watching || started || !ready || still.matches || paused) return;
+  if (!watching || started || still.matches || paused) return;
   started=playing=true;
   motion();
 }
 function takeOver() {
+  edited=true;
   started=true;
   playing=false;
   motion();
@@ -73,22 +92,24 @@ function replay() {
   step=0;
   paused=false;
   exam.value=examples.presets[0].exam;
-  submit(true);
+  showStep();
   motion();
 }
 
 function display(row) {
   current=row;
   const active=useFix?row.fixed:row.original;
-  $(".book").classList.toggle("large",row.startPractice>=1000);
+  $(".readout").classList.toggle("large",row.startPractice>=1000);
   $("#run-seed").textContent=c.seedLabel(row.seed);
   $("#route").textContent=c.newTest(row);
   $("#flag").textContent=c.fixFlag(row.pool);
+  const stats=row.original.stats;
+  $("#across").textContent=stats?c.across(stats):"";
+  $("#clean-count").textContent=stats?c.clean(row.exam,stats):"";
   for (const [side,result] of [["#old",row.original],["#fixed",row.fixed]]) {
     $(side+" strong").textContent=c.count(result.repeated,row.startPractice);
     $(side+" .spread").textContent=result.stats?c.sweep(result.stats):
       row.pool>examples.sweepLimit?c.single:c.running;
-    $(side+" .avg").textContent=result.stats?c.avg(result.stats):"";
   }
   const [i,a,j,b]=active.samples[0];
   for (const [el,label,n,pair] of [
@@ -98,7 +119,7 @@ function display(row) {
     el.querySelector("b").textContent=c.expression(pair);
   }
   $("#pair").classList.toggle("hit",active.repeated>0);
-  $(".book").classList.toggle("patched",useFix);
+  $(".readout").classList.toggle("patched",useFix);
   $(".pair-note").textContent=(!useFix && row.exam===row.startExam)?c.same:
     `${useFix?c.fixed:c.original} · ${active.repeated?c.match:c.distinct}`;
   $("#spoken").textContent=[c.newTest(row),c.seedLabel(row.seed),c.original,c.count(row.original.repeated,row.startPractice),
@@ -117,8 +138,8 @@ function slider(value, keepBounds=false) {
 function notice(state,msg="") {
   $("#experiment").dataset.state=state;
   $("#notice").textContent=msg;
-  $("#replay").disabled=!ready||state==="invalid";
-  $("#fix").disabled=!ready||state==="invalid";
+  $("#replay").disabled=state==="invalid";
+  $("#fix").disabled=state==="invalid";
 }
 function submit(immediate=false, fromSlider=false) {
   clearTimeout(debounce);
@@ -182,7 +203,8 @@ function status(msg,state) {
 }
 function activate(enabled) {
   ready=enabled;
-  for (const el of all(".controls input,.controls button")) el.disabled=!enabled;
+  // Only the free-form inputs and continuous slider require live Python.
+  for (const el of all(".controls input")) el.disabled=!enabled;
 }
 function failed() {
   clearTimeout(readyTimeout);
@@ -190,8 +212,12 @@ function failed() {
   clearTimeout(statDelay);
   clearTimeout(growth);
   worker?.terminate();
+  if (ready && edited) {
+    playing=false;
+    reset();
+  }
   activate(false);
-  reset();
+  motion();
   status(c.error,"error");
   notice("error",c.error);
   $("#retry").hidden=false;
@@ -209,7 +235,8 @@ function start() {
   } catch { failed(); }
 }
 function reset() {
-  const initial=examples.presets[0];
+  step=1;
+  const initial=examples.presets[step];
   practice.value=initial.practice;
   seed.value=initial.seed;
   exam.value=initial.exam;
@@ -259,9 +286,12 @@ async function init() {
   patch=files[2];test=files[3];
   const picture=new DOMParser().parseFromString(files[1],"image/svg+xml").documentElement;
   $("#desk").append(document.importNode(picture,true));
-  sceneLayout();
-  phone.addEventListener("change",sceneLayout);
-  still.addEventListener("change",()=>{if(still.matches)takeOver(); motion();});
+  $("#begin").addEventListener("click",begin);
+  document.addEventListener("visibilitychange",motion);
+  still.addEventListener("change",()=>{
+    if (still.matches && !edited) begin();
+    motion();
+  });
   $("#motion").onclick=()=>{
     if (still.matches) return next();
     paused=!paused;
@@ -288,12 +318,12 @@ async function init() {
   $("#copy").onclick=copyCode;
   codeView(false);
   $("#presets").setAttribute("aria-label",c.presets);
-  for(const r of examples.presets) {
+  for(const [index,r] of examples.presets.entries()) {
     const b=document.createElement("button");
     b.value=r.exam;
     b.textContent=r.exam;
     b.setAttribute("aria-label",c.sizeButton(r.exam));
-    b.onclick=()=>{takeOver(); exam.value=r.exam; submit(true);};
+    b.onclick=()=>{takeOver(); step=index; exam.value=r.exam; showStep();};
     $("#presets").append(b);
   }
   grow.setAttribute("aria-label",c.slide);
@@ -320,11 +350,15 @@ async function init() {
   motion();
   start();
   const observer=new IntersectionObserver(([entry])=>{
-    watching=entry.intersectionRatio>=.45;
+    watching=entry.intersectionRatio>=.65;
     autoplay();
     motion();
-  },{threshold:[0,.45]});
-  observer.observe($(".workbench"));
+  },{threshold:[0,.65]});
+  observer.observe($(".columns"));
+  const header=new IntersectionObserver(([entry])=>{
+    $("header").classList.toggle("scrolled",!entry.isIntersecting);
+  },{rootMargin:"-85px 0px 0px"});
+  header.observe($("#start"));
 }
 
 init().catch(()=>{$("main").textContent=c.bootError;$("main").hidden=false;});
