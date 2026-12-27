@@ -52,8 +52,17 @@ def check(row):
         assert result["repeated"] == counts.pop()
         assert result["stats"] == dict(first=0,last=99,high=max(counts),low=min(counts),
                                         mean=sum(counts)/len(counts),clean=counts.count(0))
+        assert result["lastTest"] == after[-1]
+        if capacity or max(q+m,p+n)>136:
+            assert "fromPositions" not in result
+        else:
+            earlier = old+before
+            assert result["fromPositions"]==[
+                earlier.index(pair)+1 if pair in earlier else None for pair in new+after]
         for i,x,j,y in result["samples"]:
             assert old[i-1]==x and after[j-1]==y and (x==y)==bool(result["repeated"])
+            if result["repeated"] and "fromPositions" in result:
+                assert result["fromPositions"][p+j-1]==i
 
 
 for case in [data["quick"],*data["presets"]]:
@@ -61,13 +70,18 @@ for case in [data["quick"],*data["presets"]]:
     print(case["startPractice"],case["exam"],case["original"]["repeated"],case["original"]["stats"])
 assert [(r["exam"],r["original"]["repeated"]) for r in data["presets"]]==[(16,0),(17,4),(32,6),(64,8),(128,8)]
 assert data["quick"]["original"]["repeated"]==2
+assert data["quick"]["original"]["samples"][1] == (2,(1603,7721),3,(1603,7721))
+assert [(i,j) for i,_,j,_ in data["presets"][1]["original"]["samples"]]==[(3,7),(6,8),(7,1),(8,5)]
 assert data["quick"]["original"]["stats"]["mean"]==1.46
 assert data["presets"][1]["original"]["stats"]["mean"]==2.19
 assert data["presets"][-1]["original"]["stats"]["mean"]==7.55
 for s,p,n in [(42,8,128),(42,5,44),(-17,5,21),(4,1,1),(3,12,150)]:
     check(splits.run(False,s,p,n))
+full_train, full_test = rows(8,128,0,136)
 for n in range(16,129):
-    assert splits.run(False,0,8,n,False)["fixed"]["repeated"]==0
+    fixed = splits.run(False,0,8,n,False)["fixed"]
+    assert fixed["repeated"]==0 and fixed["lastTest"]==full_test[n-1]
+    assert rows(8,n,0,136)==(full_train,full_test[:n])
 for p,n in [(0,128),(8,0),(8,100001)]:
     try:
         splits.run(False,0,p,n)

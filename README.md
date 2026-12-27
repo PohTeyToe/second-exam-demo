@@ -8,11 +8,13 @@ Serve this directory with `python3 -m http.server 5311 --bind 127.0.0.1` and ope
 
 The opening pairs two separate README examples. The short run has two training tasks and four evaluation tasks. The resume example uses the defaults of eight and sixteen. At seed zero both earlier questions appear in the later test. The README does not prescribe this sequence. Its printed resume path is a placeholder. A successful one-step run would save `final-state`.
 
-The printer is an illustration. Each slip shows an actual ordered pair and its position. The matching stripes encode the two operands as narrow and wide bars. These marks belong only to the illustration.
+The two decks represent separate runs. HUD shuffles a deck, uses the first cards for practice and takes the next cards for the test. The opening shows 1603 × 7721 as practice question 2 on the short run and test question 3 on the resumed run. The raised white cards mark their positions. The arrow button reveals the other match.
 
-Choose **Grow the test** and watch what happens when only the test size changes. At seed zero, growing the test from sixteen to seventeen questions brings back four of the eight earlier practice questions. Scrolling to the experiment also shows that comparison. With reduced motion it stays there until you choose the next size. Pause stops both the printer and automatic growth.
+Choose **Grow the test** or scroll to the experiment. This starts a different comparison, with eight practice cards in both runs. At seed zero, growing the test from sixteen to seventeen cards changes the shuffle. Four earlier practice cards return on the new test. The yellow cards slide from their first practice positions to their resumed test positions, then turn face up. The test continues growing to 128. Pause stops both the animation and automatic growth. With reduced motion the comparison opens on seventeen and advances by hand.
 
-Try another seed, a different practice count or a custom test size. Each column gives the repeat count at the selected seed with a summary for seeds 0–99 underneath. **Use fixed pool** switches the example pair to the proposed change. Expand the reproduction details for the number of seeds with no repeats.
+Try another seed, practice count or test size. The small decks show individual cards through 136 and proportional bands for larger pools. The totals count every repeat. Up to eight matches can be inspected, four at a time. Each column gives the count at the selected seed with a summary for seeds 0–99 underneath. Expand the reproduction details for the number of seeds with no repeats.
+
+Choose **Use fixed pool** to see the proposed change. For the presets both decks now contain the same 136 cards in the same order. The practice cut stays put. The marker at the end of the test moves as the test grows, leaving the unused cards in gray. The two faces show the first practice question and the last question on the resumed test.
 
 ## What runs
 
@@ -39,7 +41,7 @@ HUD_TEST_IMAGES=../shots-final node tests/browser.cjs
 
 The first command verifies the source hashes and every saved example, checks positions and counts against direct calls to the generation and split functions, and exercises the patch and regression with the local task recorder. Add `--record` to regenerate the saved data. This does not run the full SDK suite.
 
-The second command checks desktop and touch layouts in Chromium, Firefox and WebKit in sequence. Omit `HUD_TEST_IMAGES` to skip screenshots. The test browser uses an in-memory clipboard.
+The second command checks desktop and touch layouts in Chromium, Firefox and WebKit in sequence. It compares the card faces, labels, shuffle positions and both ends of each animated path at seventeen with the recorded draws. It also checks the fixed cut and the absence of a reshuffle when the pool stays fixed. Omit `HUD_TEST_IMAGES` to skip screenshots. The test browser uses an in-memory clipboard.
 
 ## Sources
 

@@ -110,20 +110,28 @@ def draw(template, seed, practice, exam, pool):
     return train_pairs, test_pairs
 
 
-def compare(quick, seed, practice, exam, pool):
+def compare(quick, seed, practice, exam, pool, details=True):
     first = short if quick else default
     count = first.tasks_per_step if quick else practice
-    old, _ = draw(first, seed, count, first.eval_tasks, pool)
+    old, before = draw(first, seed, count, first.eval_tasks, pool)
     new, test = draw(resume, seed, practice, exam, pool)
     positions = {pair: n for n, pair in enumerate(test, 1)}
     hits = [(n, pair, positions[pair], pair) for n, pair in enumerate(old, 1) if pair in positions]
-    return dict(repeated=len(hits), samples=hits[:8] or [(1, old[0], 1, test[0])],
-                samePractice=old == new[:count])
+    result = dict(repeated=len(hits), samples=hits[:8] or [(1, old[0], 1, test[0])],
+                  samePractice=old == new[:count])
+    if details:
+        # Absolute positions in the two shuffled decks. A newly drawn card
+        # has no position in the first run. Large decks use proportional bands.
+        if pool is None and max(len(old)+len(before), len(new)+len(test)) <= capacity:
+            prior = {pair: n for n, pair in enumerate(old + before, 1)}
+            result["fromPositions"] = [prior.get(pair) for pair in new + test]
+        result["lastTest"] = test[-1]
+    return result
 
 
 @functools.lru_cache(maxsize=256)
 def sweep(quick, practice, exam, pool):
-    counts = [compare(quick, s, practice, exam, pool)["repeated"] for s in SEEDS]
+    counts = [compare(quick, s, practice, exam, pool, details=False)["repeated"] for s in SEEDS]
     return dict(low=min(counts), high=max(counts), mean=sum(counts)/len(counts),
                 clean=counts.count(0), first=SEEDS.start, last=SEEDS.stop-1)
 

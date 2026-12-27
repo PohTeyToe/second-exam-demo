@@ -1,4 +1,5 @@
 import {copy as c} from "./copy.js";
+import {opening,deals,dealMotion,nextFaces} from "./decks.js";
 
 const $ = selector => document.querySelector(selector);
 const all = selector => Array.from(document.querySelectorAll(selector));
@@ -8,26 +9,13 @@ const grow = $("#grow");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const sha = "f920d5b42632ca645523221aa0fddff2c144423a";
 let examples, quick, current, worker, readyTimeout, debounce, statDelay, growth;
-let ready=false, paused=false, question=0, useFix=false, revision=0;
+let ready=false, paused=false, question=1, useFix=false, revision=0;
 let watching=false, started=false, playing=false, step=1, edited=false;
 let patch, test, source, copyTimer;
 
-// Each receipt carries the same pair in binary, with the two operands kept in order.
-function bars(pair) {
-  return pair.map(n=>n.toString(2).padStart(14,"0")).join("").split("")
-    .map((bit,i)=>`M${i*7.4} 0h${bit==="1"?5:2}v38h-${bit==="1"?5:2}Z`).join("");
-}
-
 function hero(row) {
   quick=row;
-  const [i,a,j,b] = row.original.samples[question];
-  $("#left-name").textContent = `${c.practice}  ${c.item(i)}`;
-  $("#right-name").textContent = `${c.test}  ${c.item(j)}`;
-  $("#left-sum").textContent = c.expression(a);
-  $("#right-sum").textContent = c.expression(b);
-  $("#left-bars").setAttribute("d",bars(a));
-  $("#right-bars").setAttribute("d",bars(b));
-  $("#scene").setAttribute("aria-label",c.illustration(row.original.samples[question]));
+  opening(row,question);
   $("#hero-data strong").textContent=c.seedLabel(row.seed);
   $("#hero-data span").textContent=c.spread(row.original.stats);
   $("#quick-fix").textContent=c.exampleResult(row);
@@ -43,12 +31,12 @@ function motion() {
   button.querySelector("span").textContent=still.matches?c.next:paused?c.play:c.pause;
   button.querySelector("path").setAttribute("d",still.matches?"M1 1L8 7L1 13Z M9 1H11V13H9Z":
     paused?"M1 1L11 7L1 13Z":"M1 1H4.5V13H1ZM7.5 1H11V13H7.5Z");
-  $("#desk").classList.toggle("paused",stopped);
+  document.body.classList.toggle("paused",stopped);
   $("#replay").textContent=still.matches||paused?c.step:playing?c.pauseGrowth:c.replay;
   clearTimeout(growth);
   // Hold the first changed split long enough to read. Leaving the result pauses the timer.
   if (!stopped && playing && watching && !document.hidden) {
-    growth=setTimeout(advance,step===0?520:step===1?4400:2600);
+    growth=setTimeout(advance,step===0?520:step===1?5300:3100);
   }
 }
 function advance() {
@@ -69,7 +57,7 @@ function begin() {
   if (edited) return;
   started=true;
   playing=!still.matches && !paused;
-  step=playing?0:1;
+  step=1;
   exam.value=examples.presets[step].exam;
   showStep();
   motion();
@@ -111,19 +99,12 @@ function display(row) {
     $(side+" .spread").textContent=result.stats?c.sweep(result.stats):
       row.pool>examples.sweepLimit?c.single:c.running;
   }
-  const [i,a,j,b]=active.samples[0];
-  for (const [el,label,n,pair] of [
-    [$(".slip:first-child"),c.practice,i,a],[$(".slip:last-child"),c.test,j,b]
-  ]) {
-    el.querySelector("small").textContent=c.sample(label,n);
-    el.querySelector("b").textContent=c.expression(pair);
-  }
-  $("#pair").classList.toggle("hit",active.repeated>0);
   $(".readout").classList.toggle("patched",useFix);
-  $(".pair-note").textContent=(!useFix && row.exam===row.startExam)?c.same:
-    `${useFix?c.fixed:c.original} · ${active.repeated?c.match:c.distinct}`;
+  deals(row,useFix,watching);
   $("#spoken").textContent=[c.newTest(row),c.seedLabel(row.seed),c.original,c.count(row.original.repeated,row.startPractice),
-    c.fixed,c.count(row.fixed.repeated,row.startPractice),c.illustration(active.samples[0])].join(". ");
+    c.fixed,c.count(row.fixed.repeated,row.startPractice),
+    active.repeated?active.samples.slice(0,4).map(([i,a,j])=>c.moves(i,a,j)).join(" "):
+      c.illustration(useFix?[1,active.samples[0][1],row.exam,active.lastTest]:active.samples[0])].join(". ");
 }
 function slider(value, keepBounds=false) {
   const [first]=examples.presets;
@@ -298,13 +279,14 @@ async function init() {
     autoplay();
     motion();
   };
-  $(".print").addEventListener("animationiteration",()=> {
-    if(!paused && !still.matches && !$("dialog").open) next();
-  });
+  $("#turn").setAttribute("aria-label",c.next);
+  $("#turn").title=c.next;
+  $("#turn").onclick=next;
+  $("#other").onclick=()=>{takeOver();nextFaces();};
   $("#intro").textContent=c.intro(examples.presets[0]);
   $("#seed-note").textContent=c.seedHelp+" "+c.custom(examples.sweepLimit);
   $("#cmd-counts").textContent=c.bothRuns(examples.quick);
-  $("#cmd-range").textContent=c.spread(examples.quick.original.stats)+". "+c.cleanSeeds(examples.quick.original.stats);
+  $("#cmd-range").textContent=c.spread(examples.quick.original.stats)+" "+c.cleanSeeds(examples.quick.original.stats);
   $("#cmd1").textContent=examples.commands[0];
   $("#cmd2").textContent=examples.commands[1];
   all(".commands").forEach(el=>{el.setAttribute("aria-haspopup","dialog");el.onclick=()=>{$("dialog").showModal();motion();};});
@@ -350,11 +332,13 @@ async function init() {
   motion();
   start();
   const observer=new IntersectionObserver(([entry])=>{
+    const entering=!watching && entry.intersectionRatio>=.65;
     watching=entry.intersectionRatio>=.65;
+    if (entering) dealMotion();
     autoplay();
     motion();
   },{threshold:[0,.65]});
-  observer.observe($(".columns"));
+  observer.observe($("#deals"));
   const header=new IntersectionObserver(([entry])=>{
     $("header").classList.toggle("scrolled",!entry.isIntersecting);
   },{rootMargin:"-85px 0px 0px"});

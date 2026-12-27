@@ -29,9 +29,13 @@ async function check(browser,engine,width) {
   const state=async s=>p.waitForSelector(`#experiment[data-state="${s}"]`);
   const text=s=>p.locator(s).textContent();
   const hit=s=>phone?p.tap(s):p.click(s);
+  const animations=()=>p.locator("#deals").evaluate(root=>root.getAnimations({subtree:true}).map(a=>a.animationName));
+  const settle=()=>p.locator("#deals").evaluate(root=>Promise.all(root.getAnimations({subtree:true})
+    .filter(a=>a.playState==="running").map(a=>a.finished.catch(()=>{}))).then(()=>true));
   const capture=async(name,full=false)=>{
+    if(name!=="crossing")await settle();
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),engine+" "+width+" "+name);
-    if (!dest || engine!=="chromium" && !["opening","fixed","regression","one-more","scroll-only","reduced-entry"].includes(name))return;
+    if (!dest || engine!=="chromium" && !["opening","fixed","fixed-17","regression","one-more","crossing","scroll-only","reduced-entry"].includes(name))return;
     const folder=path.join(dest,engine,String(width));
     fs.mkdirSync(folder,{recursive:true});
     const y=await p.evaluate(()=>window.scrollY);
@@ -58,6 +62,70 @@ async function check(browser,engine,width) {
       document.querySelector("#exam").value===String(row.exam) &&
       document.querySelector("#old strong").textContent===row.original.repeated+" of "+row.startPractice,r);
     await sample(r);
+  };
+  const checkHero=async index=>{
+    const r=examples.quick;
+    const [i,pair,j,other]=r.original.samples[index];
+    assert.equal(await text("#left-name"),"Practice #"+i);
+    assert.equal(await text("#right-name"),"Test #"+j);
+    assert.equal(await text("#left-sum"),pair.join(" × "));
+    assert.equal(await text("#right-sum"),other.join(" × "));
+    for(const [name,n,selected] of [["first",r.startPractice+r.startExam,i],["second",r.practice+r.exam,r.practice+j]]){
+      const cards=p.locator("#"+name+"-strip rect");
+      assert.equal(await cards.count(),n);
+      assert.equal(await cards.nth(selected-1).getAttribute("fill"),"white");
+    }
+  };
+  const checkMatches=async (r,offset=0)=>{
+    const shown=await p.locator(".match-card").evaluateAll(cards=>cards.map(el=>[
+      Number(el.dataset.practice),Number(el.dataset.test),el.querySelector("b").textContent.replace(/\s+/g," "),
+      el.querySelector(".before").textContent,el.querySelector(".after").textContent
+    ]));
+    assert.deepEqual(shown,r.original.samples.slice(offset,offset+4).map(([i,a,j])=>
+      [i,j,a.join(" × "),"Practice #"+i,"Test #"+j]));
+    const positions=await p.locator("#later i[data-from]").evaluateAll(cards=>cards.map(el=>Number(el.dataset.from)||null));
+    assert.deepEqual(positions,r.original.fromPositions);
+  };
+  const checkShuffle=async()=>{
+    const r=examples.presets[1];
+    await p.waitForSelector("#deals.dealing");
+    const names=await animations();
+    assert.equal(names.filter(n=>n==="reorder").length,r.practice+r.exam);
+    assert.equal(names.filter(n=>n==="cross").length,r.original.repeated);
+    assert.equal(await p.getAttribute("#prior","data-length"),String(r.startPractice+r.startExam));
+    assert.equal(await p.getAttribute("#later","data-length"),String(r.practice+r.exam));
+    await checkMatches(r);
+    // Check both ends of every card's path against the real slots in the deck.
+    await settle();
+    const distances=await p.evaluate(()=>{
+      const slot=(id,index)=>document.querySelector(id+" i:nth-child("+index+")").getBoundingClientRect();
+      return [...document.querySelectorAll(".match-card")].flatMap(card=>{
+        const box=card.getBoundingClientRect();
+        const delta=name=>parseFloat(card.style.getPropertyValue(name));
+        const p=document.querySelectorAll("#later i.practice").length;
+        return [["from",slot("#prior",card.dataset.practice)],["to",slot("#later",p+Number(card.dataset.test))]]
+          .map(([at,target])=>Math.hypot(box.x+box.width/2+delta("--"+at+"-x")-target.x-target.width/2,
+            box.y+box.height/2+delta("--"+at+"-y")-target.y-target.height/2));
+      });
+    });
+    for (const d of distances)assert(d<1.5,"card not aligned with its position: "+d);
+  };
+  const checkFixed=async r=>{
+    await sample(r);
+    const names=await animations();
+    assert(names.includes("move-end")&&!names.includes("cross")&&!names.includes("reorder"));
+    assert.equal(await p.locator(".match-card").count(),0);
+    for(const [id,cut] of [["#prior",r.startPractice+r.startExam],["#later",r.practice+r.exam]]) {
+      assert.equal(await p.getAttribute(id,"data-length"),String(r.pool));
+      assert.equal(await p.getAttribute(id,"data-cut"),String(cut));
+      assert.equal(await p.locator(id+" i").count(),r.pool);
+    }
+    assert.equal(await text(".single-card:first-child b"),r.fixed.samples[0][1].join(" × "));
+    assert.equal(await text(".single-card:last-child b"),r.fixed.lastTest.join(" × "));
+    assert.equal(await text(".single-card:last-child small"),"Test #"+r.exam);
+    await settle();
+    const end=await p.locator("#later .reserve").evaluate(el=>1-el.getBoundingClientRect().width/el.parentElement.getBoundingClientRect().width);
+    assert(Math.abs(end-(r.practice+r.exam)/r.pool)<.001,"incorrect fixed cut");
   };
   const waitStats=()=>p.waitForFunction(()=>document.querySelector("#across").textContent!=="");
   const reload=async()=>{
@@ -88,11 +156,11 @@ async function check(browser,engine,width) {
     document.fonts.check('600 18px "IBM Plex Mono"')&&
     [...document.fonts].filter(f=>f.status==="loaded").length>=2));
   assert(await p.evaluate(()=>document.querySelector("#begin").getBoundingClientRect().bottom<=innerHeight));
-  assert.equal(await p.getAttribute("#left-bars","d"),await p.getAttribute("#right-bars","d"));
+  await checkHero(1);
   const wc=await p.evaluate(()=>[...document.querySelectorAll("header,#start")]
     .map(n=>n.innerText).join(" ").trim().split(/\s+/).length);
   assert(wc<=60,"hero words "+wc);
-  assert.equal(await text("#left-sum"),await text("#right-sum"));
+  assert.equal(await text("#left-sum"),"1603 × 7721");
   assert((await text("#hero-data")).includes(examples.quick.original.stats.mean));
   for(const [role,name] of [["button","Pause"],["link","Grow the test"],
     ["switch","Use fixed pool"],["textbox","Seed"],["textbox","Practice per run"],
@@ -100,6 +168,7 @@ async function check(browser,engine,width) {
     assert.equal(await p.getByRole(role,{name,exact:true}).count(),1,name);
   }
   assert.equal(await p.getByRole("img",{name:/^Practice question/}).count(),1);
+  assert.equal(await p.getByRole("button",{name:"Next pair"}).count(),1);
   await hit("#motion");
   if (!phone) await p.mouse.move(0,0);
   assert(await p.locator("#desk").evaluate(d=>d.getAnimations({subtree:true}).every(a=>a.playState==="paused")));
@@ -112,17 +181,20 @@ async function check(browser,engine,width) {
   await capture("commands");
   await p.keyboard.press("Escape");
   await p.locator("dialog").waitFor({state:"hidden"});
-  const prev=await text("#left-sum");
-  const barcode=await p.getAttribute("#left-bars","d");
-  await hit("#motion");
-  await p.waitForFunction(old=>document.querySelector("#left-sum").textContent!==old,prev,{timeout:8000});
-  assert.notEqual(await p.getAttribute("#left-bars","d"),barcode);
-  assert.equal(await p.getAttribute("#left-bars","d"),await p.getAttribute("#right-bars","d"));
+  await hit("#turn");
+  await checkHero(0);
   await capture("second-match");
+  await hit("#turn");
+  await checkHero(1);
+  await hit("#motion");
   // Press the main action with motion on, then let it run without interaction.
   await hit("#begin");
   await p.waitForURL("**/#experiment");
   await waitRow(examples.presets[1]);
+  await p.waitForSelector("#deals.dealing");
+  await p.waitForTimeout(860);
+  await capture("crossing");
+  await checkShuffle();
   await capture("one-more");
   await waitRow(examples.presets[2]);
   assert.equal(await text("#replay"),"Stop growth");
@@ -133,7 +205,13 @@ async function check(browser,engine,width) {
   await capture("unchanged");
   await hit('#presets [value="32"]');
   await sample(examples.presets[2]);
+  await checkMatches(examples.presets[2]);
   await capture("test-32");
+  await hit("#other");
+  await checkMatches(examples.presets[2],4);
+  await capture("test-32-rest");
+  await hit("#other");
+  await checkMatches(examples.presets[2]);
   await hit('#presets [value="64"]');
   await sample(examples.presets[3]);
   await capture("test-64");
@@ -146,12 +224,19 @@ async function check(browser,engine,width) {
   }
   await sample(examples.presets.at(-1));
   await capture("test-128");
-  const a=await text(".slip:first-child b");
-  assert.equal(a,await text(".slip:last-child b"));
+  await checkMatches(examples.presets.at(-1));
+  await hit("#other");
+  await checkMatches(examples.presets.at(-1),4);
+  await capture("test-128-rest");
   await hit("#fix");
   assert.equal(await p.getAttribute("#fix","aria-checked"),"true");
-  assert.notEqual(await text(".slip:first-child b"),await text(".slip:last-child b"));
+  await checkFixed(examples.presets.at(-1));
   await capture("fixed");
+  for(const row of [examples.presets[0],examples.presets[1],examples.presets.at(-1)]) {
+    await hit('#presets [value="'+row.exam+'"]');
+    await checkFixed(row);
+    if(row.exam!==128)await capture("fixed-"+row.exam);
+  }
   if(engine==="chromium"){
     await hit("#replay");
     for(const row of examples.presets) {
@@ -161,6 +246,7 @@ async function check(browser,engine,width) {
     await p.fill("#exam","2100");
     await ready();
     assert((await text("#notice")).includes("2,048"));
+    assert.equal(await p.locator(".stock.band").count(),2);
     await capture("large-pool");
     await hit('#presets [value="128"]');
     await ready();
@@ -201,9 +287,11 @@ async function check(browser,engine,width) {
   await p.locator("#experiment").evaluate(el=>el.scrollIntoView());
   await p.waitForFunction(()=>document.querySelector("#replay").textContent==="Stop growth");
   await waitRow(examples.presets[1]);
+  await checkShuffle();
   await capture("scroll-only");
   await waitRow(examples.presets[2]);
   await hit("#motion");
+  assert(await p.locator("#deals").evaluate(d=>d.getAnimations({subtree:true}).every(a=>a.playState!=="running")));
   await p.evaluate(()=>window.scrollTo(0,0));
   await hit("#begin");
   await waitRow(examples.presets[1]);
@@ -216,6 +304,7 @@ async function check(browser,engine,width) {
   assert.notEqual(await text("#left-sum"),before);
   await hit("#begin");
   await waitRow(examples.presets[1]);
+  assert.deepEqual(await animations(),[]);
   await capture("reduced-entry");
   if(engine==="chromium"){
     await p.waitForTimeout(4700);
